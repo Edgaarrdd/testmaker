@@ -1,0 +1,221 @@
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+QType = Literal["single", "multiple", "true_false"]
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ---------- Exámenes y tópicos ----------
+
+class ExamIn(BaseModel):
+    code: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=200)
+    provider: str | None = None
+    passing_score: int = 700
+    max_score: int = 1000
+    duration_minutes: int | None = None
+    question_count: int | None = None
+    outline_version: str | None = None
+    target_date: date | None = None
+
+
+class ExamOut(ORM, ExamIn):
+    id: int
+    created_at: datetime
+    total_questions: int = 0
+    total_sessions: int = 0
+
+
+class TopicIn(BaseModel):
+    name: str = Field(min_length=1, max_length=300)
+    parent_id: int | None = None
+    weight_min: float | None = None
+    weight_max: float | None = None
+    position: int = 0
+    active: bool = True
+
+
+class TopicOut(ORM, TopicIn):
+    id: int
+    exam_id: int
+    question_count: int = 0
+
+
+# ---------- Preguntas ----------
+
+class OptionIn(BaseModel):
+    text: str = Field(min_length=1)
+    is_correct: bool = False
+    fixed_position: bool = False
+
+
+class OptionOut(ORM, OptionIn):
+    id: int
+    position: int
+
+
+class QuestionIn(BaseModel):
+    topic_id: int | None = None
+    qtype: QType = "single"
+    stem: str = Field(min_length=1)
+    explanation: str | None = None
+    language: str | None = None
+    difficulty: int | None = None
+    reference: str | None = None
+    status: Literal["approved", "draft"] = "approved"
+    flagged: bool = False
+    notes: str | None = None
+    options: list[OptionIn] = Field(min_length=2)
+
+
+class QuestionPatch(BaseModel):
+    topic_id: int | None = None
+    flagged: bool | None = None
+    notes: str | None = None
+    status: Literal["approved", "draft"] | None = None
+
+
+class QuestionOut(ORM):
+    id: int
+    exam_id: int
+    topic_id: int | None
+    topic_name: str | None = None
+    qtype: str
+    stem: str
+    explanation: str | None
+    select_count: int
+    language: str | None
+    difficulty: int | None
+    origin: str
+    reference: str | None
+    status: str
+    flagged: bool
+    notes: str | None
+    options: list[OptionOut]
+    attempts: int = 0
+    correct: int = 0
+
+
+# ---------- Importación ----------
+
+class ParsedQuestion(BaseModel):
+    """Pregunta leída de un archivo, antes de guardarla."""
+    index: int
+    stem: str = ""
+    qtype: QType = "single"
+    options: list[OptionIn] = []
+    explanation: str | None = None
+    topic_name: str | None = None
+    topic_id: int | None = None
+    language: str | None = None
+    difficulty: int | None = None
+    reference: str | None = None
+    duplicate: bool = False
+    errors: list[str] = []
+    warnings: list[str] = []
+
+
+class ImportPreview(BaseModel):
+    filename: str
+    sha256: str
+    format: str
+    questions: list[ParsedQuestion]
+    errors: list[str] = []
+
+
+class ImportCommit(BaseModel):
+    filename: str
+    sha256: str
+    skip_duplicates: bool = True
+    questions: list[QuestionIn]
+
+
+class ImportResult(BaseModel):
+    created: int
+    skipped_duplicates: int
+    source_document_id: int
+
+
+# ---------- Cuestionarios ----------
+
+class QuizCreate(BaseModel):
+    exam_id: int
+    mode: Literal["practice"] = "practice"
+    topic_ids: list[int] = []
+    count: int = Field(10, ge=0, description="0 = todas")
+    only_flagged: bool = False
+    shuffle_options: bool = True
+
+
+class QuizOptionView(BaseModel):
+    id: int
+    text: str
+
+
+class QuizQuestionView(BaseModel):
+    id: int
+    stem: str
+    qtype: str
+    select_count: int
+    topic_id: int | None
+    topic_name: str | None
+    flagged: bool
+    notes: str | None
+    options: list[QuizOptionView]
+
+
+class AnswerFeedback(BaseModel):
+    is_correct: bool
+    unsure: bool
+    selected_option_ids: list[int]
+    correct_option_ids: list[int]
+    explanation: str | None
+
+
+class QuizItemView(BaseModel):
+    index: int
+    question: QuizQuestionView | None  # None si la pregunta fue borrada
+    answer: AnswerFeedback | None = None
+
+
+class QuizSessionOut(BaseModel):
+    id: int
+    exam_id: int
+    exam_code: str
+    mode: str
+    status: str
+    current_index: int
+    total: int
+    answered: int
+    correct_count: int
+    score: float | None
+    started_at: datetime
+    finished_at: datetime | None
+
+
+class QuizDetail(QuizSessionOut):
+    items: list[QuizItemView]
+
+
+class AnswerIn(BaseModel):
+    question_id: int
+    selected_option_ids: list[int]
+    unsure: bool = False
+    time_ms: int | None = None
+
+
+class TopicResult(BaseModel):
+    topic_id: int | None
+    topic_name: str
+    correct: int
+    total: int
+    percent: float
+
+
+class QuizSummary(QuizSessionOut):
+    by_topic: list[TopicResult]

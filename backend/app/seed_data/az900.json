@@ -1,0 +1,36 @@
+{
+  "code": "AZ-900",
+  "name": "Microsoft Azure Fundamentals",
+  "provider": "Microsoft",
+  "passing_score": 700,
+  "max_score": 1000,
+  "outline_version": "Skills measured as of July 20, 2026",
+  "topics": [
+    {
+      "name": "Describe cloud concepts", "weight_min": 25, "weight_max": 30,
+      "children": [
+        "Describe cloud computing",
+        "Describe the benefits of using cloud services",
+        "Describe cloud service types"
+      ]
+    },
+    {
+      "name": "Describe Azure architecture and services", "weight_min": 35, "weight_max": 40,
+      "children": [
+        "Describe the core architectural components of Azure",
+        "Describe Azure compute and networking services",
+        "Describe Azure storage services",
+        "Describe Azure identity, access, and security"
+      ]
+    },
+    {
+      "name": "Describe Azure management and governance", "weight_min": 30, "weight_max": 35,
+      "children": [
+        "Describe cost management in Azure",
+        "Describe features and tools in Azure for governance and compliance",
+        "Describe features and tools for managing and deploying Azure resources",
+        "Describe monitoring tools in Azure"
+      ]
+    }
+  ]
+}

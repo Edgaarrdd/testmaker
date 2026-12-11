@@ -1,0 +1,4 @@
+tema;tipo;enunciado;a;b;c;d;correcta;explicacion;idioma;referencia
+Describe cloud service types;single;¿Qué modelo de servicio deja al proveedor a cargo del sistema operativo y del runtime?;IaaS;PaaS;SaaS;;B;En PaaS el proveedor administra la infraestructura, el SO y el runtime.;es;
+Describe cloud computing;multiple;¿Cuáles de los siguientes son modelos de nube? (Elige dos);Nube híbrida;Nube serverless;Nube privada;Nube elástica;A,C;Los modelos son pública, privada e híbrida.;es;
+Describe cloud computing;vf;En el modelo de responsabilidad compartida, el cliente siempre es responsable de sus datos.;;;;;V;Los datos siempre son responsabilidad del cliente.;es;

@@ -1,0 +1,26 @@
+name: testmaker
+
+services:
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: sqlite:////data/testmaker.db
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-20}
+      SEED_ON_START: ${SEED_ON_START:-1}
+    volumes:
+      - testmaker_data:/data
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"   # documentación de la API en /docs
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  testmaker_data:

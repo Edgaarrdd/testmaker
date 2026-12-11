@@ -1,0 +1,32 @@
+{
+  "questions": [
+    {
+      "topic": "Describe cloud service types",
+      "type": "single",
+      "language": "es",
+      "stem": "¿Qué modelo de servicio deja al proveedor a cargo del sistema operativo y del runtime?",
+      "options": [
+        {"text": "IaaS", "correct": false},
+        {"text": "PaaS", "correct": true},
+        {"text": "SaaS", "correct": false}
+      ],
+      "explanation": "En PaaS el proveedor administra la infraestructura, el SO y el runtime.",
+      "reference": "https://learn.microsoft.com/training/modules/describe-cloud-service-types/"
+    },
+    {
+      "topic": "Describe cloud computing",
+      "type": "multiple",
+      "stem": "¿Cuáles de los siguientes son modelos de nube? (Elige dos)",
+      "options": ["Nube híbrida", "Nube serverless", "Nube privada", "Nube elástica"],
+      "answer": ["A", "C"],
+      "explanation": "Los modelos son pública, privada e híbrida."
+    },
+    {
+      "topic": "Describe cloud computing",
+      "type": "vf",
+      "stem": "En el modelo de responsabilidad compartida, el cliente siempre es responsable de sus datos.",
+      "answer": "V",
+      "explanation": "Los datos siempre son responsabilidad del cliente."
+    }
+  ]
+}
