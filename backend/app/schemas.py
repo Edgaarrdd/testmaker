@@ -238,13 +238,15 @@ class AnswerIn(BaseModel):
 class TopicResult(BaseModel):
     topic_id: int | None
     topic_name: str
-    correct: int
-    total: int
+    correct: float   # en el simulacro, puntos (puede haber puntaje parcial)
+    total: float
     percent: float
 
 
 class QuizSummary(QuizSessionOut):
     by_topic: list[TopicResult]
+    points_earned: float | None = None    # solo simulacro: puntaje parcial
+    points_possible: int | None = None
 
 
 # ---------- Preparación ----------

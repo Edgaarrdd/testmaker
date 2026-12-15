@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import schemas
 from ..models import Answer, Exam, Question, QuestionStats, QuizSession
 from . import exam as exam_svc
+from . import scoring
 from . import leitner, review
 from .topics import domain_of, exam_topics, with_descendants
 
@@ -203,14 +204,16 @@ def finish(db: Session, s: QuizSession) -> QuizSession:
         s.status = "finished"
         s.finished_at = datetime.now(timezone.utc)
         if s.mode == "exam":
-            # Se corrige todo al entregar; las no respondidas cuentan como incorrectas.
+            # Se corrige todo al entregar; las no respondidas valen 0. El puntaje usa
+            # crédito parcial (un punto por cada parte correcta), como Microsoft.
             s.correct_count = sum(a.is_correct for a in s.answers)
             for a in s.answers:
                 stats = db.get(QuestionStats, a.question_id) or QuestionStats(
                     question_id=a.question_id)
                 leitner.apply_answer(stats, a.is_correct, a.unsure)
                 db.add(stats)
-            s.score = round(100 * s.correct_count / s.total, 1) if s.total else 0.0
+            earned, possible = _exam_points(db, s)
+            s.score = round(100 * earned / possible, 1) if possible else 0.0
         else:
             answered = len(s.answers)
             s.score = round(100 * s.correct_count / answered, 1) if answered else 0.0
@@ -218,28 +221,49 @@ def finish(db: Session, s: QuizSession) -> QuizSession:
     return s
 
 
+def _exam_grades(db: Session, s: QuizSession) -> list[tuple[int, float, int]]:
+    """(question_id, puntos obtenidos, puntos posibles) de cada pregunta del simulacro."""
+    qids = [it["question_id"] for it in s.items]
+    qs = {q.id: q for q in db.scalars(select(Question).where(Question.id.in_(qids))
+                                       .options(selectinload(Question.options)))}
+    answers = {a.question_id: a for a in s.answers}
+    out = []
+    for qid in qids:
+        q = qs.get(qid)
+        if q is None:  # pregunta borrada después
+            continue
+        a = answers.get(qid)
+        earned = scoring.earned_points(q.options, a.selected_option_ids) if a else 0.0
+        out.append((qid, earned, scoring.possible_points(q.options)))
+    return out
+
+
+def _exam_points(db: Session, s: QuizSession) -> tuple[float, int]:
+    grades = _exam_grades(db, s)
+    return sum(g[1] for g in grades), sum(g[2] for g in grades)
+
+
 def summary(db: Session, s: QuizSession) -> schemas.QuizSummary:
     topics = exam_topics(db, s.exam_id)
     by_id = {t.id: t for t in topics}
     # En el simulacro cuentan todas las preguntas (las no respondidas como incorrectas).
     if s.mode == "exam":
-        answers = {a.question_id: a.is_correct for a in s.answers}
-        graded = [(it["question_id"], answers.get(it["question_id"], False)) for it in s.items]
+        graded = _exam_grades(db, s)
     else:
-        graded = [(a.question_id, a.is_correct) for a in s.answers]
+        graded = [(a.question_id, float(a.is_correct), 1) for a in s.answers]
     q_topic = dict(db.execute(
         select(Question.id, Question.topic_id)
-        .where(Question.id.in_([qid for qid, _ in graded]))).all())
+        .where(Question.id.in_([g[0] for g in graded]))).all())
 
-    agg: dict[int | None, list[int]] = {}
-    for qid, ok in graded:
+    agg: dict[int | None, list[float]] = {}
+    for qid, earned, possible in graded:
         if qid not in q_topic:  # pregunta borrada
             continue
         dom = domain_of(by_id, q_topic.get(qid))
         key = dom.id if dom else None
-        c = agg.setdefault(key, [0, 0])
-        c[0] += int(ok)
-        c[1] += 1
+        c = agg.setdefault(key, [0.0, 0.0])
+        c[0] += earned
+        c[1] += possible
     order = {t.id: (t.position, t.id) for t in topics}
     rows = [
         schemas.TopicResult(
@@ -248,4 +272,9 @@ def summary(db: Session, s: QuizSession) -> schemas.QuizSummary:
         )
         for k, (c, t) in sorted(agg.items(), key=lambda kv: order.get(kv[0], (9999, 0)))
     ]
-    return schemas.QuizSummary(**_session_out(db, s), by_topic=rows)
+    points = {}
+    if s.mode == "exam" and s.status == "finished":
+        earned = sum(g[1] for g in graded)
+        possible = sum(g[2] for g in graded)
+        points = dict(points_earned=earned, points_possible=possible)
+    return schemas.QuizSummary(**_session_out(db, s), by_topic=rows, **points)

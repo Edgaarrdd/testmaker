@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, type QuizDetail, type QuizSummary } from "../api";
 
+const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const color = (p: number) => (p >= 80 ? "var(--ok)" : p >= 60 ? "var(--warn)" : "var(--bad)");
 
 export default function ResultPage() {
@@ -39,8 +40,13 @@ export default function ResultPage() {
                 {summary.passed ? "✓ Aprobado" : "✕ No aprobado"} (mínimo {summary.passing_score})
               </span>
             </div>
-            <div className="muted small">{summary.correct_count} de {summary.total} correctas ({score}%)
+            <div className="muted small">
+              {summary.points_possible != null && <>{fmt(summary.points_earned ?? 0)} de {summary.points_possible} puntos ({score}%) · </>}
+              {summary.correct_count} de {summary.total} preguntas completamente correctas
               {summary.answered < summary.total && ` · ${summary.total - summary.answered} sin responder`}</div>
+            {summary.points_possible != null && summary.points_possible > summary.total && (
+              <div className="muted small">Con puntaje parcial: en las de "elige N" cada alternativa correcta suma un punto.</div>
+            )}
             <div className="muted small" style={{ maxWidth: 260, marginTop: ".3rem" }}>
               Estimación proporcional: el examen real usa una escala propia de Microsoft.
             </div>
@@ -56,7 +62,7 @@ export default function ResultPage() {
           <h3>Por dominio</h3>
           {summary.by_topic.map((t) => (
             <div key={t.topic_id ?? 0} style={{ marginBottom: ".5rem" }}>
-              <div className="row spread small"><span>{t.topic_name}</span><span>{t.correct}/{t.total} · {t.percent}%</span></div>
+              <div className="row spread small"><span>{t.topic_name}</span><span>{fmt(t.correct)}/{fmt(t.total)} · {t.percent}%</span></div>
               <div className="bar"><div style={{ width: `${t.percent}%`, background: color(t.percent) }} /></div>
             </div>
           ))}

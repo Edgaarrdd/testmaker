@@ -80,10 +80,15 @@ def test_exam_flow_api(client):
 
     summary = client.post(f"/api/quizzes/{quiz['id']}/finish").json()
     assert summary["correct_count"] == 1
-    assert summary["score"] == round(100 / 6, 1)  # las no respondidas cuentan como malas
+    # Puntaje parcial: cada pregunta vale tantos puntos como respuestas correctas tiene;
+    # las no respondidas valen 0.
+    possible = sum(max(1, sum(o["is_correct"] for o in full[q]["options"])) for q in items)
+    earned = max(1, len(right0))
+    assert summary["points_possible"] == possible and summary["points_earned"] == earned
+    assert summary["score"] == round(100 * earned / possible, 1)
     assert summary["scaled_score"] == round(summary["score"] / 100 * 1000)
     assert summary["passed"] is False
-    assert sum(t["total"] for t in summary["by_topic"]) == 6
+    assert sum(t["total"] for t in summary["by_topic"]) == possible
 
     detail = client.get(f"/api/quizzes/{quiz['id']}").json()
     assert detail["items"][0]["answer"]["revealed"] is True
@@ -137,3 +142,19 @@ def test_readiness_levels(client):
     assert arch["level"] == "mastered" and arch["percent"] == 100.0
     assert arch["questions_seen"] == arch["questions_total"] == 5
     assert rd["index"] == 100.0 and rd["complete"] is False
+
+
+def test_partial_credit_scoring():
+    from app.models import Option
+    from app.services import scoring
+    multi = [Option(id=1, text="a", is_correct=True), Option(id=2, text="b", is_correct=True),
+             Option(id=3, text="c", is_correct=False), Option(id=4, text="d", is_correct=False)]
+    assert scoring.possible_points(multi) == 2
+    assert scoring.earned_points(multi, [1, 2]) == 2      # las dos
+    assert scoring.earned_points(multi, [1, 3]) == 1      # una de dos
+    assert scoring.earned_points(multi, [3, 4]) == 0
+    assert scoring.earned_points(multi, [1, 2, 3, 4]) == 0  # marcar todo no sirve
+    assert scoring.earned_points(multi, [1, 2, 3]) == 1     # una de más resta
+    single = [Option(id=5, text="x", is_correct=True), Option(id=6, text="y", is_correct=False)]
+    assert scoring.possible_points(single) == 1
+    assert scoring.earned_points(single, [5]) == 1 and scoring.earned_points(single, [6]) == 0

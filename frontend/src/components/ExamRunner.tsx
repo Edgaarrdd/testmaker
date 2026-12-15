@@ -87,7 +87,11 @@ export default function ExamRunner({ initial }: { initial: QuizDetail }) {
     if (!question) return;
     const cur = sel[question.id] ?? [];
     let next: number[];
-    if (question.qtype === "multiple") next = cur.includes(optId) ? cur.filter((x) => x !== optId) : [...cur, optId];
+    if (question.qtype === "multiple") {
+      // Como en el examen: no se pueden elegir más alternativas de las pedidas.
+      // Si ya están todas, la nueva reemplaza a la más antigua.
+      next = cur.includes(optId) ? cur.filter((x) => x !== optId) : [...cur, optId].slice(-question.select_count);
+    }
     else next = [optId];
     setSel({ ...sel, [question.id]: next });
     save(question.id, next, marked.has(question.id));

@@ -50,6 +50,7 @@ En **Estudiar → Simulacro de examen** eliges cantidad de preguntas y minutos (
 - **Temporizador**: si se acaba el tiempo, el simulacro se entrega solo (también si cerraste la pestaña).
 - **Sin feedback** hasta entregar. Puedes cambiar respuestas, saltar con el navegador de números y **marcar para revisar**.
 - Al entregar: **puntaje estimado** sobre 1000 (proporcional; el examen real usa su propia escala), aprobado/no aprobado, resultado por dominio y repaso de errores y preguntas sin responder.
+- **Puntaje parcial** como en Microsoft: en las preguntas de "elige N" cada alternativa correcta suma un punto (no se pueden marcar más de las pedidas). No hay castigo por adivinar: responde todas.
 - Las respuestas alimentan el repaso adaptativo. Una pregunta marcada para revisar cuenta como "no estaba seguro".
 
 ## Pestaña Preparación

@@ -143,6 +143,8 @@ export interface QuizSession {
 export interface QuizDetail extends QuizSession { items: QuizItem[] }
 export interface QuizSummary extends QuizSession {
   by_topic: { topic_id: number | null; topic_name: string; correct: number; total: number; percent: number }[];
+  points_earned: number | null;
+  points_possible: number | null;
 }
 
 export interface ReviewSummary {
