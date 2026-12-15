@@ -2,7 +2,7 @@
 
 App personal para preparar certificaciones (AZ-900, MD-102, AWS…): cargas preguntas, practicas por tópico y la app guarda tus resultados para luego repasar lo más débil. El plan completo está en [PLAN.md](PLAN.md).
 
-**Estado:** fases 0 y 1 listas, más el repaso adaptativo (adelantado de la fase 4).
+**Estado:** fases 0 y 1 listas, más el repaso adaptativo, el simulacro de examen y la vista de preparación (adelantados de las fases 3 y 4).
 
 ## Requisitos
 
@@ -41,6 +41,22 @@ docker compose up -d --build    # actualizar después de cambios en el código
    - 🚩 marca la pregunta para repasarla; 📝 le agrega una nota.
    - "No estoy seguro": el acierto cuenta en el puntaje, pero la pregunta no sube en la repetición espaciada.
    - Puedes pausar y continuar después desde **Estudiar** o **Historial**.
+
+## Simulacro de examen
+
+En **Estudiar → Simulacro de examen** eliges cantidad de preguntas y minutos (por defecto 40 y 45; puedes guardar otros valores en **Editar** del examen):
+
+- Las preguntas salen de **todos los dominios, repartidas según su peso oficial** (p. ej. AZ-900: 27,5 % / 37,5 % / 32,5 %), aunque tu banco tenga más de un dominio que de otro.
+- **Temporizador**: si se acaba el tiempo, el simulacro se entrega solo (también si cerraste la pestaña).
+- **Sin feedback** hasta entregar. Puedes cambiar respuestas, saltar con el navegador de números y **marcar para revisar**.
+- Al entregar: **puntaje estimado** sobre 1000 (proporcional; el examen real usa su propia escala), aprobado/no aprobado, resultado por dominio y repaso de errores y preguntas sin responder.
+- Las respuestas alimentan el repaso adaptativo. Una pregunta marcada para revisar cuenta como "no estaba seguro".
+
+## Pestaña Preparación
+
+- **Índice de preparación**: tu % de aciertos reciente por dominio, ponderado por el peso de cada dominio, expresado sobre 1000.
+- **Por dominio**: últimas 50 respuestas, nivel 🔴 < 60 % · 🟡 60–79 % · 🟢 ≥ 80 % (con menos de 5 respuestas: "pocos datos") y cuántas preguntas del dominio ya viste.
+- **Simulacros**: gráfico y lista de tus últimos puntajes frente a la línea de aprobación.
 
 ## Repaso adaptativo vs. práctica libre
 

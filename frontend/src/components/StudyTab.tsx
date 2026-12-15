@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, topicTree, type Exam, type QuizMode, type QuizSession, type ReviewSummary, type Topic } from "../api";
+import { api, MODE_LABEL, topicTree, type Exam, type QuizMode, type QuizSession, type ReviewSummary, type Topic } from "../api";
 
 const COUNTS = [5, 10, 20, 40, 0];
 
@@ -23,6 +23,8 @@ export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[]
   const [error, setError] = useState("");
   const [pending, setPending] = useState<QuizSession[]>([]);
   const [summary, setSummary] = useState<ReviewSummary | null>(null);
+  const [examCount, setExamCount] = useState(exam.question_count || 40);
+  const [examMinutes, setExamMinutes] = useState(exam.duration_minutes || 45);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -45,7 +47,9 @@ export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[]
   const start = async (mode: QuizMode) => {
     setError("");
     try {
-      const q = await api.createQuiz({ exam_id: exam.id, mode, topic_ids: [...selected], count, only_flagged: onlyFlagged });
+      const q = mode === "exam"
+        ? await api.createQuiz({ exam_id: exam.id, mode, topic_ids: [], count: examCount, only_flagged: false, duration_minutes: examMinutes || null })
+        : await api.createQuiz({ exam_id: exam.id, mode, topic_ids: [...selected], count, only_flagged: onlyFlagged });
       navigate(`/quiz/${q.id}`);
     } catch (e) {
       setError((e as Error).message);
@@ -75,13 +79,40 @@ export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[]
           {pending.map((s) => (
             <div key={s.id} className="row spread" style={{ padding: ".3rem 0" }}>
               <span className="small">
-                {s.mode === "review" ? "Repaso" : "Práctica"} · {new Date(s.started_at).toLocaleString("es-CL")} · {s.answered}/{s.total} respondidas
+                {MODE_LABEL[s.mode] ?? s.mode} · {new Date(s.started_at).toLocaleString("es-CL")} · {s.answered}/{s.total} respondidas
               </span>
               <Link to={`/quiz/${s.id}`}><button>Continuar</button></Link>
             </div>
           ))}
         </div>
       )}
+
+      <div className="card stack" style={{ borderColor: "var(--ok)" }}>
+        <div className="row spread">
+          <h2 style={{ margin: 0 }}>Simulacro de examen</h2>
+          <span className="badge ok">Como el real</span>
+        </div>
+        <p className="muted small" style={{ margin: 0 }}>
+          Preguntas de todos los dominios repartidas según su peso oficial, con temporizador y sin ver
+          si acertaste hasta entregar. Puedes cambiar respuestas y marcar para revisar. Al final verás un
+          puntaje estimado sobre {exam.max_score} (aprobación {exam.passing_score}).
+        </p>
+        <div className="row" style={{ alignItems: "flex-end" }}>
+          <label className="field">Preguntas
+            <input type="number" min={5} max={exam.total_questions} value={examCount} style={{ width: 90 }}
+              onChange={(e) => setExamCount(Number(e.target.value))} />
+          </label>
+          <label className="field">Minutos
+            <input type="number" min={1} max={600} value={examMinutes} style={{ width: 90 }}
+              onChange={(e) => setExamMinutes(Number(e.target.value))} />
+          </label>
+          <button className="primary" style={{ background: "var(--ok)", borderColor: "var(--ok)" }}
+            disabled={examCount < 1} onClick={() => start("exam")}>Iniciar simulacro ⏱</button>
+        </div>
+        <div className="muted small">
+          Tienes {exam.total_questions} preguntas en total. Puedes guardar la cantidad y duración por defecto en <b>Editar</b> (examen).
+        </div>
+      </div>
 
       <div className="card stack">
         <h2>¿Qué quieres estudiar?</h2>

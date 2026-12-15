@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, MODE_LABEL, type QuizDetail } from "../api";
+import ExamRunner from "../components/ExamRunner";
 
 const KEYS = "ABCDEFGHIJ";
+
+// Solo se ignoran los atajos mientras se escribe; una casilla marcada no debe bloquearlos.
+const isTyping = (t: EventTarget | null) =>
+  t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement ||
+  (t instanceof HTMLInputElement && t.type !== "checkbox" && t.type !== "radio");
 
 export default function QuizPage() {
   const quizId = Number(useParams().quizId);
@@ -93,8 +99,9 @@ export default function QuizPage() {
 
   // Atajos: A-J / 1-9 eligen alternativa, Enter responde o avanza.
   useEffect(() => {
+    if (quiz?.mode === "exam") return; // el simulacro maneja su propio teclado
     const onKey = (e: KeyboardEvent) => {
-      if (noteOpen || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) return;
+      if (noteOpen || isTyping(e.target)) return;
       if (!question) return;
       if (e.key === "Enter") { e.preventDefault(); if (answer) goNext(); else submit(); return; }
       const k = e.key.toUpperCase();
@@ -103,7 +110,7 @@ export default function QuizPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [question, answer, choose, submit, goNext, noteOpen]);
+  }, [question, answer, choose, submit, goNext, noteOpen, quiz?.mode]);
 
   const toggleFlag = async () => {
     if (!quiz || !question) return;
@@ -120,6 +127,7 @@ export default function QuizPage() {
 
   if (error) return <div className="alert">{error}</div>;
   if (!quiz || !item) return <p className="muted">Cargando…</p>;
+  if (quiz.mode === "exam") return <ExamRunner initial={quiz} />;
 
   const allDone = quiz.items.every((it) => !it.question || it.answer);
   const pct = (quiz.answered / quiz.total) * 100;

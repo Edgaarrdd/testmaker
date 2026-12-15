@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from .. import schemas
 from ..db import get_db
 from ..models import Exam, Question, QuizSession, Topic
+from ..services import readiness
 from ..services.topics import exam_topics
 
 router = APIRouter(prefix="/api", tags=["exámenes y tópicos"])
@@ -66,6 +67,12 @@ def update_exam(exam_id: int, data: schemas.ExamIn, db: Session = Depends(get_db
 def delete_exam(exam_id: int, db: Session = Depends(get_db)):
     db.delete(get_exam_or_404(db, exam_id))
     db.commit()
+
+
+@router.get("/exams/{exam_id}/readiness", response_model=schemas.Readiness)
+def exam_readiness(exam_id: int, db: Session = Depends(get_db)):
+    """Preparación por dominio (respuestas recientes), índice ponderado y simulacros."""
+    return readiness.compute(db, get_exam_or_404(db, exam_id))
 
 
 # ---------- Tópicos ----------

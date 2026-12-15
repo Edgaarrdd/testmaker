@@ -5,12 +5,14 @@ import ExamForm from "../components/ExamForm";
 import HistoryTab from "../components/HistoryTab";
 import ImportTab from "../components/ImportTab";
 import QuestionsTab from "../components/QuestionsTab";
+import ReadinessTab from "../components/ReadinessTab";
 import StudyTab from "../components/StudyTab";
 import TopicsTab from "../components/TopicsTab";
 import { daysUntil } from "./ExamsPage";
 
 const TABS = [
   ["study", "Estudiar"],
+  ["readiness", "Preparación"],
   ["questions", "Preguntas"],
   ["topics", "Tópicos"],
   ["import", "Importar"],
@@ -92,6 +94,7 @@ export default function ExamPage() {
           ))}
         </div>
         {tab === "study" && <StudyTab exam={exam} topics={topics} />}
+        {tab === "readiness" && <ReadinessTab exam={exam} />}
         {tab === "questions" && <QuestionsTab exam={exam} topics={topics} onChange={reload} />}
         {tab === "topics" && <TopicsTab exam={exam} topics={topics} onChange={reload} />}
         {tab === "import" && <ImportTab exam={exam} topics={topics} onDone={() => { reload(); setParams({ tab: "questions" }); }} />}

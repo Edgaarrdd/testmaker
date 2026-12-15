@@ -151,7 +151,7 @@ Tipos de pregunta del estilo Microsoft que se agregan en la fase 4: **serie Sí/
 
 ## 7. Fases de desarrollo
 
-**Estado (15-dic-2026):** fases 0 y 1 completas ✅. Del repaso adaptativo (fase 4) se adelantó la selección por prioridad: falladas → vencidas → nuevas, tópicos débiles primero y acertadas postergadas según Leitner ✅. Siguiente: fase 2 (importar Word/PDF). De la fase 4 quedan el simulacro con temporizador y pesos, las series Sí/No y los casos de estudio.
+**Estado (15-dic-2026):** fases 0 y 1 completas ✅. Adelantados por el examen AZ-900 del 17-dic: repaso adaptativo (falladas → vencidas → nuevas, tópicos débiles primero, Leitner) ✅, simulacro con pesos por dominio, temporizador, marcas y puntaje estimado ✅, y vista de preparación por dominio con índice ponderado e historial de simulacros ✅. Pendiente: fase 2 (Word/PDF), resto de fase 3 (evolución por tópico en el tiempo), series Sí/No y casos de estudio (fase 4), fases 5 y 6.
 
 | Fase | Entregable | Resultado al terminar |
 |---|---|---|

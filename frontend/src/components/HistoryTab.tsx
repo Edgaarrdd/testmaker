@@ -28,7 +28,9 @@ export default function HistoryTab({ exam }: { exam: Exam }) {
               <td className="small">{s.answered}/{s.total}</td>
               <td>
                 {s.status === "finished" ? (
-                  <span className={`badge ${(s.score ?? 0) >= 70 ? "ok" : "bad"}`}>{s.score}%</span>
+                  s.mode === "exam" && s.scaled_score != null
+                    ? <span className={`badge ${s.passed ? "ok" : "bad"}`}>{s.scaled_score}/{s.max_score}</span>
+                    : <span className={`badge ${(s.score ?? 0) >= 70 ? "ok" : "bad"}`}>{s.score}%</span>
                 ) : <span className="badge warn">En curso</span>}
               </td>
               <td>

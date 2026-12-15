@@ -95,6 +95,7 @@ export interface ImportPreview {
 }
 
 export interface AnswerFeedback {
+  revealed: boolean;
   is_correct: boolean;
   unsure: boolean;
   selected_option_ids: number[];
@@ -116,6 +117,7 @@ export interface QuizItem {
     options: { id: number; text: string }[];
   } | null;
   answer: AnswerFeedback | null;
+  solution: { correct_option_ids: number[]; explanation: string | null } | null;
 }
 
 export interface QuizSession {
@@ -131,6 +133,12 @@ export interface QuizSession {
   score: number | null;
   started_at: string;
   finished_at: string | null;
+  duration_minutes: number | null;
+  seconds_left: number | null;
+  max_score: number;
+  passing_score: number;
+  scaled_score: number | null;
+  passed: boolean | null;
 }
 export interface QuizDetail extends QuizSession { items: QuizItem[] }
 export interface QuizSummary extends QuizSession {
@@ -146,8 +154,42 @@ export interface ReviewSummary {
   next_review: string | null;
 }
 
-export type QuizMode = "practice" | "review";
-export const MODE_LABEL: Record<string, string> = { practice: "Práctica", review: "Repaso" };
+export type QuizMode = "practice" | "review" | "exam";
+export const MODE_LABEL: Record<string, string> = { practice: "Práctica", review: "Repaso", exam: "Simulacro" };
+
+export type ReadinessLevel = "weak" | "progress" | "mastered" | "insufficient";
+export interface DomainReadiness {
+  topic_id: number | null;
+  name: string;
+  weight: number | null;
+  answers: number;
+  correct: number;
+  percent: number | null;
+  level: ReadinessLevel;
+  questions_total: number;
+  questions_seen: number;
+}
+export interface ExamAttempt {
+  id: number;
+  finished_at: string | null;
+  total: number;
+  correct_count: number;
+  score: number | null;
+  scaled_score: number | null;
+  passed: boolean | null;
+}
+export interface Readiness {
+  exam_id: number;
+  index: number | null;
+  index_scaled: number | null;
+  complete: boolean;
+  passing_score: number;
+  max_score: number;
+  min_answers: number;
+  recent_window: number;
+  domains: DomainReadiness[];
+  exams: ExamAttempt[];
+}
 
 export class ApiError extends Error {}
 
@@ -204,8 +246,9 @@ export const api = {
   commitImport: (examId: number, d: { filename: string; sha256: string; skip_duplicates: boolean; questions: QuestionIn[] }) =>
     request<{ created: number; skipped_duplicates: number }>("POST", `/exams/${examId}/imports/commit`, d),
 
-  createQuiz: (d: { exam_id: number; mode: QuizMode; topic_ids: number[]; count: number; only_flagged: boolean }) =>
+  createQuiz: (d: { exam_id: number; mode: QuizMode; topic_ids: number[]; count: number; only_flagged: boolean; duration_minutes?: number | null }) =>
     request<QuizDetail>("POST", "/quizzes", d),
+  readiness: (examId: number) => request<Readiness>("GET", `/exams/${examId}/readiness`),
   reviewSummary: (examId: number, topicIds: number[], onlyFlagged: boolean) => {
     const p = new URLSearchParams({ exam_id: String(examId), only_flagged: String(onlyFlagged) });
     topicIds.forEach((id) => p.append("topic_ids", String(id)));

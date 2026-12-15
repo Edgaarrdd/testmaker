@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas
 from ..models import Answer, Exam, Question, QuestionStats, QuizSession
+from . import exam as exam_svc
 from . import leitner, review
 from .topics import domain_of, exam_topics, with_descendants
 
@@ -24,7 +25,10 @@ def create_session(db: Session, data: schemas.QuizCreate, rng: random.Random | N
     if not questions:
         raise HTTPException(400, "No hay preguntas aprobadas que cumplan esos filtros.")
 
-    if data.mode == "review":
+    if data.mode == "exam":
+        questions = exam_svc.select_weighted(questions, exam_topics(db, exam.id),
+                                             data.count, rng=rng)
+    elif data.mode == "review":
         plan = review.build_plan(questions)
         questions = review.select_questions(questions, data.count, rng=rng)
         if not questions:
@@ -57,21 +61,50 @@ def create_session(db: Session, data: schemas.QuizCreate, rng: random.Random | N
     return session
 
 
+def _duration(s: QuizSession) -> int | None:
+    return (s.config or {}).get("duration_minutes") if s.mode == "exam" else None
+
+
 def _session_out(db: Session, s: QuizSession) -> dict:
     exam = db.get(Exam, s.exam_id)
+    max_score = exam.max_score if exam else 1000
+    passing = exam.passing_score if exam else 700
+    scaled = passed = None
+    if s.mode == "exam" and s.status == "finished" and s.score is not None:
+        scaled = round(s.score / 100 * max_score)
+        passed = scaled >= passing
+    duration = _duration(s)
     return dict(
         id=s.id, exam_id=s.exam_id, exam_code=exam.code if exam else "?", mode=s.mode,
         status=s.status, current_index=s.current_index, total=s.total,
         answered=len(s.answers), correct_count=s.correct_count, score=s.score,
-        started_at=s.started_at, finished_at=s.finished_at,
+        started_at=exam_svc.as_utc(s.started_at),
+        finished_at=exam_svc.as_utc(s.finished_at) if s.finished_at else None,
+        duration_minutes=duration,
+        seconds_left=(exam_svc.seconds_left(s.started_at, duration)
+                      if s.status == "in_progress" else None),
+        max_score=max_score, passing_score=passing, scaled_score=scaled, passed=passed,
     )
+
+
+def expire_if_needed(db: Session, s: QuizSession) -> QuizSession:
+    """Un simulacro cuyo tiempo se acabó se entrega automáticamente."""
+    if (s.mode == "exam" and s.status == "in_progress"
+            and exam_svc.is_expired(s.started_at, _duration(s), exam_svc.GRACE_SECONDS)):
+        finish(db, s)
+    return s
 
 
 def session_summary_out(db: Session, s: QuizSession) -> schemas.QuizSessionOut:
     return schemas.QuizSessionOut(**_session_out(db, s))
 
 
-def _feedback(q: Question, a: Answer) -> schemas.AnswerFeedback:
+def _feedback(q: Question, a: Answer, reveal: bool = True) -> schemas.AnswerFeedback:
+    if not reveal:  # simulacro en curso: solo lo que elegiste
+        return schemas.AnswerFeedback(
+            revealed=False, is_correct=False, unsure=a.unsure,
+            selected_option_ids=list(a.selected_option_ids),
+            correct_option_ids=[], explanation=None)
     return schemas.AnswerFeedback(
         is_correct=a.is_correct, unsure=a.unsure,
         selected_option_ids=list(a.selected_option_ids),
@@ -86,6 +119,7 @@ def get_detail(db: Session, s: QuizSession) -> schemas.QuizDetail:
         select(Question).where(Question.id.in_(qids))
         .options(selectinload(Question.options), selectinload(Question.topic)))}
     answers = {a.question_id: a for a in s.answers}
+    reveal = not (s.mode == "exam" and s.status == "in_progress")
 
     items = []
     for idx, it in enumerate(s.items):
@@ -103,18 +137,25 @@ def get_detail(db: Session, s: QuizSession) -> schemas.QuizDetail:
             options=[schemas.QuizOptionView(id=o.id, text=o.text) for o in ordered],
         )
         a = answers.get(q.id)
+        solution = (schemas.QuizSolution(
+            correct_option_ids=[o.id for o in q.options if o.is_correct],
+            explanation=q.explanation) if s.status == "finished" else None)
         items.append(schemas.QuizItemView(index=idx, question=view,
-                                          answer=_feedback(q, a) if a else None))
+                                          answer=_feedback(q, a, reveal) if a else None,
+                                          solution=solution))
     return schemas.QuizDetail(**_session_out(db, s), items=items)
 
 
 def answer(db: Session, s: QuizSession, data: schemas.AnswerIn) -> schemas.AnswerFeedback:
+    expire_if_needed(db, s)
     if s.status != "in_progress":
-        raise HTTPException(400, "La sesión ya terminó.")
+        raise HTTPException(400, "La sesión ya terminó." if s.mode != "exam"
+                            else "Se acabó el tiempo: el simulacro se entregó.")
     positions = [i for i, it in enumerate(s.items) if it["question_id"] == data.question_id]
     if not positions:
         raise HTTPException(400, "La pregunta no pertenece a esta sesión.")
-    if any(a.question_id == data.question_id for a in s.answers):
+    existing = next((a for a in s.answers if a.question_id == data.question_id), None)
+    if existing is not None and s.mode != "exam":
         raise HTTPException(409, "Esa pregunta ya fue respondida.")
     q = db.scalar(select(Question).where(Question.id == data.question_id)
                   .options(selectinload(Question.options)))
@@ -129,6 +170,19 @@ def answer(db: Session, s: QuizSession, data: schemas.AnswerIn) -> schemas.Answe
         raise HTTPException(400, "Alternativa inválida.")
     correct_ids = {o.id for o in q.options if o.is_correct}
     is_correct = selected == correct_ids
+
+    if s.mode == "exam":
+        # En el simulacro la respuesta se puede cambiar hasta entregar; no se corrige
+        # ni se actualiza el repaso hasta el final.
+        if existing is None:
+            existing = Answer(session_id=s.id, question_id=q.id)
+            s.answers.append(existing)
+        existing.selected_option_ids = sorted(selected)
+        existing.is_correct = is_correct
+        existing.unsure = data.unsure
+        existing.time_ms = (existing.time_ms or 0) + (data.time_ms or 0)
+        db.commit()
+        return _feedback(q, existing, reveal=False)
 
     a = Answer(session_id=s.id, question_id=q.id, selected_option_ids=sorted(selected),
                is_correct=is_correct, unsure=data.unsure, time_ms=data.time_ms)
@@ -148,8 +202,18 @@ def finish(db: Session, s: QuizSession) -> QuizSession:
     if s.status != "finished":
         s.status = "finished"
         s.finished_at = datetime.now(timezone.utc)
-        answered = len(s.answers)
-        s.score = round(100 * s.correct_count / answered, 1) if answered else 0.0
+        if s.mode == "exam":
+            # Se corrige todo al entregar; las no respondidas cuentan como incorrectas.
+            s.correct_count = sum(a.is_correct for a in s.answers)
+            for a in s.answers:
+                stats = db.get(QuestionStats, a.question_id) or QuestionStats(
+                    question_id=a.question_id)
+                leitner.apply_answer(stats, a.is_correct, a.unsure)
+                db.add(stats)
+            s.score = round(100 * s.correct_count / s.total, 1) if s.total else 0.0
+        else:
+            answered = len(s.answers)
+            s.score = round(100 * s.correct_count / answered, 1) if answered else 0.0
         db.commit()
     return s
 
@@ -157,16 +221,24 @@ def finish(db: Session, s: QuizSession) -> QuizSession:
 def summary(db: Session, s: QuizSession) -> schemas.QuizSummary:
     topics = exam_topics(db, s.exam_id)
     by_id = {t.id: t for t in topics}
+    # En el simulacro cuentan todas las preguntas (las no respondidas como incorrectas).
+    if s.mode == "exam":
+        answers = {a.question_id: a.is_correct for a in s.answers}
+        graded = [(it["question_id"], answers.get(it["question_id"], False)) for it in s.items]
+    else:
+        graded = [(a.question_id, a.is_correct) for a in s.answers]
     q_topic = dict(db.execute(
         select(Question.id, Question.topic_id)
-        .where(Question.id.in_([a.question_id for a in s.answers]))).all())
+        .where(Question.id.in_([qid for qid, _ in graded]))).all())
 
     agg: dict[int | None, list[int]] = {}
-    for a in s.answers:
-        dom = domain_of(by_id, q_topic.get(a.question_id))
+    for qid, ok in graded:
+        if qid not in q_topic:  # pregunta borrada
+            continue
+        dom = domain_of(by_id, q_topic.get(qid))
         key = dom.id if dom else None
         c = agg.setdefault(key, [0, 0])
-        c[0] += int(a.is_correct)
+        c[0] += int(ok)
         c[1] += 1
     order = {t.id: (t.position, t.id) for t in topics}
     rows = [

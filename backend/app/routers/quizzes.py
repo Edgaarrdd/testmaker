@@ -48,12 +48,13 @@ def list_quizzes(exam_id: int | None = None, status: str | None = None,
         stmt = stmt.where(QuizSession.exam_id == exam_id)
     if status:
         stmt = stmt.where(QuizSession.status == status)
-    return [svc.session_summary_out(db, s) for s in db.scalars(stmt)]
+    return [svc.session_summary_out(db, svc.expire_if_needed(db, s)) for s in list(db.scalars(stmt))]
 
 
 @router.get("/{session_id}", response_model=schemas.QuizDetail)
 def get_quiz(session_id: int, db: Session = Depends(get_db)):
-    return svc.get_detail(db, _get(db, session_id))
+    s = svc.expire_if_needed(db, _get(db, session_id))
+    return svc.get_detail(db, _get(db, s.id))
 
 
 @router.post("/{session_id}/answers", response_model=schemas.AnswerFeedback)

@@ -145,11 +145,13 @@ class ImportResult(BaseModel):
 
 class QuizCreate(BaseModel):
     exam_id: int
-    mode: Literal["practice", "review"] = "practice"
+    mode: Literal["practice", "review", "exam"] = "practice"
     topic_ids: list[int] = []
     count: int = Field(10, ge=0, description="0 = todas")
     only_flagged: bool = False
     shuffle_options: bool = True
+    # Solo simulacro: minutos disponibles (None = sin límite)
+    duration_minutes: int | None = Field(None, ge=1, le=600)
 
 
 class ReviewSummary(BaseModel):
@@ -180,9 +182,16 @@ class QuizQuestionView(BaseModel):
 
 
 class AnswerFeedback(BaseModel):
+    # False en un simulacro en curso: se guarda la respuesta pero no se revela si es correcta
+    revealed: bool = True
     is_correct: bool
     unsure: bool
     selected_option_ids: list[int]
+    correct_option_ids: list[int]
+    explanation: str | None
+
+
+class QuizSolution(BaseModel):
     correct_option_ids: list[int]
     explanation: str | None
 
@@ -191,6 +200,7 @@ class QuizItemView(BaseModel):
     index: int
     question: QuizQuestionView | None  # None si la pregunta fue borrada
     answer: AnswerFeedback | None = None
+    solution: QuizSolution | None = None  # solo cuando la sesión terminó
 
 
 class QuizSessionOut(BaseModel):
@@ -206,6 +216,12 @@ class QuizSessionOut(BaseModel):
     score: float | None
     started_at: datetime
     finished_at: datetime | None
+    duration_minutes: int | None = None
+    seconds_left: int | None = None      # simulacro en curso con límite de tiempo
+    max_score: int = 1000
+    passing_score: int = 700
+    scaled_score: int | None = None      # puntaje estimado en escala del examen
+    passed: bool | None = None
 
 
 class QuizDetail(QuizSessionOut):
@@ -229,3 +245,40 @@ class TopicResult(BaseModel):
 
 class QuizSummary(QuizSessionOut):
     by_topic: list[TopicResult]
+
+
+# ---------- Preparación ----------
+
+class DomainReadiness(BaseModel):
+    topic_id: int | None
+    name: str
+    weight: float | None          # punto medio del rango oficial (p. ej. 27.5)
+    answers: int                  # respuestas consideradas (las más recientes)
+    correct: int
+    percent: float | None         # None si hay muy pocas respuestas
+    level: Literal["weak", "progress", "mastered", "insufficient"]
+    questions_total: int          # preguntas aprobadas del dominio
+    questions_seen: int           # cuántas has respondido al menos una vez
+
+
+class ExamAttempt(BaseModel):
+    id: int
+    finished_at: datetime | None
+    total: int
+    correct_count: int
+    score: float | None
+    scaled_score: int | None
+    passed: bool | None
+
+
+class Readiness(BaseModel):
+    exam_id: int
+    index: float | None           # % ponderado por el peso de cada dominio
+    index_scaled: int | None      # el mismo índice en escala del examen
+    complete: bool                # False si algún dominio tiene pocas respuestas
+    passing_score: int
+    max_score: int
+    min_answers: int
+    recent_window: int
+    domains: list[DomainReadiness]
+    exams: list[ExamAttempt]      # últimos simulacros terminados (más reciente primero)
