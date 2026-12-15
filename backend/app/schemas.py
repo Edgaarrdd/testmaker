@@ -145,11 +145,21 @@ class ImportResult(BaseModel):
 
 class QuizCreate(BaseModel):
     exam_id: int
-    mode: Literal["practice"] = "practice"
+    mode: Literal["practice", "review"] = "practice"
     topic_ids: list[int] = []
     count: int = Field(10, ge=0, description="0 = todas")
     only_flagged: bool = False
     shuffle_options: bool = True
+
+
+class ReviewSummary(BaseModel):
+    """Cuántas preguntas hay en cada grupo del repaso adaptativo."""
+    failed: int      # caja 1: falladas (o acertadas con duda en caja 1)
+    due: int         # acertadas antes, su fecha de repaso ya llegó
+    new: int         # nunca respondidas
+    later: int       # postergadas: acertadas, aún no les toca
+    available: int   # failed + due + new
+    next_review: date | None  # próxima fecha en que vuelve una postergada
 
 
 class QuizOptionView(BaseModel):

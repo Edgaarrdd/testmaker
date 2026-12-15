@@ -20,6 +20,7 @@ from ..schemas import OptionIn, ParsedQuestion
 from .common import finalize, normalize_qtype, normalize_text
 
 HEADER = re.compile(r"^\s*##\s")
+COMMENT = re.compile(r"^\s*#(\s|$)")  # "# texto": comentario, se ignora en cualquier parte
 OPTION = re.compile(r"^\s*[-*+]\s*\[( |x|X)\]\s*(.*)$")
 META = re.compile(
     r"^\s*(tema|t[oó]pico|topic|tipo|type|idioma|language|dificultad|difficulty"
@@ -48,6 +49,8 @@ def parse_markdown(text: str) -> tuple[list[ParsedQuestion], list[str]]:
         if HEADER.match(line):
             current = []
             blocks.append(current)
+        elif COMMENT.match(line):
+            continue
         elif current is not None:
             current.append(line.rstrip())
 

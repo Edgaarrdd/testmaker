@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, type QuizDetail } from "../api";
+import { api, MODE_LABEL, type QuizDetail } from "../api";
 
 const KEYS = "ABCDEFGHIJ";
 
@@ -29,12 +29,18 @@ export default function QuizPage() {
   const question = item?.question ?? null;
   const answer = item?.answer ?? null;
 
-  useEffect(() => {
+  // Cambiar de pregunta limpia la selección en el mismo paso (sin esperar a un efecto),
+  // para que una tecla presionada justo después no se pierda.
+  const goTo = useCallback((j: number) => {
+    setIdx(j);
     setSelected(new Set());
     setUnsure(false);
     setNoteOpen(false);
-    setNote(item?.question?.notes ?? "");
     startedAt.current = Date.now();
+  }, []);
+
+  useEffect(() => {
+    setNote(item?.question?.notes ?? "");
   }, [idx, quiz?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const choose = useCallback((optId: number) => {
@@ -82,8 +88,8 @@ export default function QuizPage() {
 
   const goNext = useCallback(() => {
     const j = nextOpen();
-    if (j === -1) finish(); else setIdx(j);
-  }, [nextOpen, finish]);
+    if (j === -1) finish(); else goTo(j);
+  }, [nextOpen, finish, goTo]);
 
   // Atajos: A-J / 1-9 eligen alternativa, Enter responde o avanza.
   useEffect(() => {
@@ -123,7 +129,7 @@ export default function QuizPage() {
       <div className="row spread small">
         <Link to={`/exams/${quiz.exam_id}`}>⏸ Pausar y salir</Link>
         <span className="muted">
-          {quiz.exam_code} · Pregunta {idx + 1} de {quiz.total} · {quiz.correct_count}/{quiz.answered} correctas
+          {quiz.exam_code} · {MODE_LABEL[quiz.mode] ?? quiz.mode} · Pregunta {idx + 1} de {quiz.total} · {quiz.correct_count}/{quiz.answered} correctas
         </span>
       </div>
       <div className="progress"><div style={{ width: `${pct}%` }} /></div>
@@ -180,8 +186,8 @@ export default function QuizPage() {
 
           <div className="row spread">
             <div className="row">
-              <button disabled={idx === 0} onClick={() => setIdx(idx - 1)}>← Anterior</button>
-              {!answer && <button disabled={idx >= quiz.total - 1} onClick={() => setIdx(idx + 1)}>Saltar →</button>}
+              <button disabled={idx === 0} onClick={() => goTo(idx - 1)}>← Anterior</button>
+              {!answer && <button disabled={idx >= quiz.total - 1} onClick={() => goTo(idx + 1)}>Saltar →</button>}
             </div>
             {answer ? (
               <button className="primary" onClick={goNext}>{allDone ? "Ver resultados" : "Siguiente"} <span className="kbd">Enter</span></button>

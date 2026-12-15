@@ -1,8 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api, topicTree, type Exam, type QuizSession, type Topic } from "../api";
+import { api, topicTree, type Exam, type QuizMode, type QuizSession, type ReviewSummary, type Topic } from "../api";
 
 const COUNTS = [5, 10, 20, 40, 0];
+
+const fmtDate = (d: string) =>
+  new Date(d + "T00:00:00").toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" });
+
+function Stat({ value, label, tone, hint }: { value: number; label: string; tone: string; hint: string }) {
+  return (
+    <div title={hint} style={{ flex: 1, minWidth: 90, padding: ".6rem .75rem", borderRadius: 8, background: `var(--${tone}-soft, #eef0f3)` }}>
+      <div style={{ fontSize: "1.5rem", fontWeight: 700, color: `var(--${tone}, var(--muted))`, lineHeight: 1.1 }}>{value}</div>
+      <div className="small muted">{label}</div>
+    </div>
+  );
+}
 
 export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[] }) {
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -10,11 +22,19 @@ export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[]
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState<QuizSession[]>([]);
+  const [summary, setSummary] = useState<ReviewSummary | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     api.quizzes(exam.id).then((s) => setPending(s.filter((x) => x.status === "in_progress"))).catch(() => {});
   }, [exam.id]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      api.reviewSummary(exam.id, [...selected], onlyFlagged).then(setSummary).catch(() => setSummary(null));
+    }, 150);
+    return () => clearTimeout(t);
+  }, [exam.id, selected, onlyFlagged]);
 
   const toggle = (id: number) => {
     const next = new Set(selected);
@@ -22,10 +42,10 @@ export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[]
     setSelected(next);
   };
 
-  const start = async () => {
+  const start = async (mode: QuizMode) => {
     setError("");
     try {
-      const q = await api.createQuiz({ exam_id: exam.id, topic_ids: [...selected], count, only_flagged: onlyFlagged });
+      const q = await api.createQuiz({ exam_id: exam.id, mode, topic_ids: [...selected], count, only_flagged: onlyFlagged });
       navigate(`/quiz/${q.id}`);
     } catch (e) {
       setError((e as Error).message);
@@ -45,6 +65,8 @@ export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[]
     );
   }
 
+  const reviewCount = summary ? (count ? Math.min(count, summary.available) : summary.available) : 0;
+
   return (
     <div className="stack">
       {pending.length > 0 && (
@@ -53,7 +75,7 @@ export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[]
           {pending.map((s) => (
             <div key={s.id} className="row spread" style={{ padding: ".3rem 0" }}>
               <span className="small">
-                {new Date(s.started_at).toLocaleString("es-CL")} · {s.answered}/{s.total} respondidas
+                {s.mode === "review" ? "Repaso" : "Práctica"} · {new Date(s.started_at).toLocaleString("es-CL")} · {s.answered}/{s.total} respondidas
               </span>
               <Link to={`/quiz/${s.id}`}><button>Continuar</button></Link>
             </div>
@@ -62,13 +84,11 @@ export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[]
       )}
 
       <div className="card stack">
-        <h2>Modo práctica</h2>
-        <p className="muted small" style={{ margin: 0 }}>
-          Feedback y explicación después de cada pregunta. Sin tópicos marcados se usan todos.
-        </p>
+        <h2>¿Qué quieres estudiar?</h2>
+        <p className="muted small" style={{ margin: 0 }}>Sin tópicos marcados se usan todos.</p>
         <div>
           {topicTree(topics.filter((t) => t.active)).map(({ topic, depth }) => (
-            <label key={topic.id} className="row" style={{ paddingLeft: depth * 24, gap: ".5rem", padding: `.2rem 0 .2rem ${depth * 24}px` }}>
+            <label key={topic.id} className="row" style={{ gap: ".5rem", padding: `.2rem 0 .2rem ${depth * 24}px` }}>
               <input type="checkbox" checked={selected.has(topic.id)} onChange={() => toggle(topic.id)} />
               <span style={{ fontWeight: depth === 0 ? 600 : 400 }}>{topic.name}</span>
               {topic.weight_min != null && <span className="badge gray">{topic.weight_min}–{topic.weight_max}%</span>}
@@ -88,7 +108,51 @@ export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[]
           </label>
         </div>
         {error && <div className="alert">{error}</div>}
-        <div><button className="primary" onClick={start}>Empezar ▶</button></div>
+      </div>
+
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
+        <div className="card stack" style={{ borderColor: "var(--accent)" }}>
+          <div className="row spread">
+            <h2 style={{ margin: 0 }}>Repaso adaptativo</h2>
+            <span className="badge">Recomendado</span>
+          </div>
+          <p className="muted small" style={{ margin: 0 }}>
+            Primero las que fallaste, luego las que ya toca repasar y después las nuevas, priorizando tus tópicos más débiles.
+            Las que acertaste quedan postergadas hasta su fecha de repaso.
+          </p>
+          {summary && (
+            <div className="row" style={{ gap: ".5rem", alignItems: "stretch" }}>
+              <Stat value={summary.failed} label="Falladas" tone="bad" hint="Las fallaste la última vez (o acertaste sin estar seguro). Disponibles de inmediato." />
+              <Stat value={summary.due} label="Toca repasar" tone="warn" hint="Las acertaste antes y ya llegó su fecha de repaso." />
+              <Stat value={summary.new} label="Nuevas" tone="accent" hint="Nunca las has respondido." />
+              <Stat value={summary.later} label="Postergadas" tone="ok" hint="Las acertaste; vuelven cuando les toque." />
+            </div>
+          )}
+          {summary && summary.available === 0 ? (
+            <div className="alert ok small">
+              ¡Al día! No tienes preguntas pendientes en estos tópicos.
+              {summary.next_review && <> La próxima vuelve el <b>{fmtDate(summary.next_review)}</b>.</>}
+            </div>
+          ) : (
+            summary?.next_review && (
+              <div className="muted small">Próxima postergada: {fmtDate(summary.next_review)}.</div>
+            )
+          )}
+          <div>
+            <button className="primary" disabled={!summary || summary.available === 0} onClick={() => start("review")}>
+              Repasar {reviewCount > 0 ? `${reviewCount} preguntas` : ""} ▶
+            </button>
+          </div>
+        </div>
+
+        <div className="card stack">
+          <h2 style={{ margin: 0 }}>Práctica libre</h2>
+          <p className="muted small" style={{ margin: 0 }}>
+            Preguntas al azar de los tópicos elegidos, incluidas las que ya dominas. Útil para un repaso general.
+            Tus respuestas igual cuentan para el repaso adaptativo.
+          </p>
+          <div><button onClick={() => start("practice")}>Práctica libre ▶</button></div>
+        </div>
       </div>
     </div>
   );

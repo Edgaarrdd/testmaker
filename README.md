@@ -2,7 +2,7 @@
 
 App personal para preparar certificaciones (AZ-900, MD-102, AWS…): cargas preguntas, practicas por tópico y la app guarda tus resultados para luego repasar lo más débil. El plan completo está en [PLAN.md](PLAN.md).
 
-**Estado:** fases 0 y 1 listas (estructura dockerizada + núcleo con modo práctica).
+**Estado:** fases 0 y 1 listas, más el repaso adaptativo (adelantado de la fase 4).
 
 ## Requisitos
 
@@ -41,6 +41,20 @@ docker compose up -d --build    # actualizar después de cambios en el código
    - 🚩 marca la pregunta para repasarla; 📝 le agrega una nota.
    - "No estoy seguro": el acierto cuenta en el puntaje, pero la pregunta no sube en la repetición espaciada.
    - Puedes pausar y continuar después desde **Estudiar** o **Historial**.
+
+## Repaso adaptativo vs. práctica libre
+
+En **Estudiar** eliges tópicos y cantidad, y luego uno de los dos modos:
+
+- **Repaso adaptativo** (recomendado): arma la sesión según tu historial, en este orden:
+  1. **Falladas**: las que fallaste la última vez (o acertaste marcando "No estoy seguro"). Disponibles de inmediato.
+  2. **Toca repasar**: las que acertaste antes y cuya fecha de repaso ya llegó.
+  3. **Nuevas**: las que nunca respondiste.
+
+  Dentro de cada grupo van primero los tópicos con menor porcentaje de aciertos.
+  Las que acertaste quedan **postergadas** hasta su fecha (1, 3, 7, 14 y luego 30 días a medida que las sigues acertando); un error las devuelve al inicio.
+  Si no queda nada pendiente, la app te avisa que estás al día y cuándo vuelve la próxima.
+- **Práctica libre**: preguntas al azar de los tópicos elegidos, incluidas las que ya dominas. Sus respuestas también alimentan el repaso.
 
 ## Formatos de importación (fase 1)
 

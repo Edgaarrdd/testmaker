@@ -151,7 +151,7 @@ Tipos de pregunta del estilo Microsoft que se agregan en la fase 4: **serie Sí/
 
 ## 7. Fases de desarrollo
 
-**Estado (11-dic-2026):** fases 0 y 1 completas ✅. Siguiente: fase 2 (importar Word/PDF).
+**Estado (15-dic-2026):** fases 0 y 1 completas ✅. Del repaso adaptativo (fase 4) se adelantó la selección por prioridad: falladas → vencidas → nuevas, tópicos débiles primero y acertadas postergadas según Leitner ✅. Siguiente: fase 2 (importar Word/PDF). De la fase 4 quedan el simulacro con temporizador y pesos, las series Sí/No y los casos de estudio.
 
 | Fase | Entregable | Resultado al terminar |
 |---|---|---|

@@ -59,6 +59,14 @@ def test_errors_are_reported():
     assert "No hay ninguna alternativa marcada como correcta." in qs[1].errors
 
 
+def test_comment_lines_are_ignored_inside_blocks():
+    text = ("## 1\n¿X?\n- [x] a\n- [ ] b\nExplicación: porque sí.\n\n"
+            "# --- Bloque 2 ---\n\n## 2\n¿Y?\n- [ ] a\n- [x] b\n")
+    _, qs, _ = parse_file("x.md", text.encode())
+    assert qs[0].explanation == "porque sí."
+    assert not qs[0].warnings and len(qs) == 2
+
+
 def test_all_of_the_above_is_fixed():
     text = "## 1\n¿X?\n- [ ] a\n- [ ] b\n- [x] Todas las anteriores\n"
     _, qs, _ = parse_file("x.md", text.encode())

@@ -137,6 +137,18 @@ export interface QuizSummary extends QuizSession {
   by_topic: { topic_id: number | null; topic_name: string; correct: number; total: number; percent: number }[];
 }
 
+export interface ReviewSummary {
+  failed: number;
+  due: number;
+  new: number;
+  later: number;
+  available: number;
+  next_review: string | null;
+}
+
+export type QuizMode = "practice" | "review";
+export const MODE_LABEL: Record<string, string> = { practice: "Práctica", review: "Repaso" };
+
 export class ApiError extends Error {}
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -192,8 +204,13 @@ export const api = {
   commitImport: (examId: number, d: { filename: string; sha256: string; skip_duplicates: boolean; questions: QuestionIn[] }) =>
     request<{ created: number; skipped_duplicates: number }>("POST", `/exams/${examId}/imports/commit`, d),
 
-  createQuiz: (d: { exam_id: number; topic_ids: number[]; count: number; only_flagged: boolean }) =>
+  createQuiz: (d: { exam_id: number; mode: QuizMode; topic_ids: number[]; count: number; only_flagged: boolean }) =>
     request<QuizDetail>("POST", "/quizzes", d),
+  reviewSummary: (examId: number, topicIds: number[], onlyFlagged: boolean) => {
+    const p = new URLSearchParams({ exam_id: String(examId), only_flagged: String(onlyFlagged) });
+    topicIds.forEach((id) => p.append("topic_ids", String(id)));
+    return request<ReviewSummary>("GET", `/quizzes/review-summary?${p}`);
+  },
   quizzes: (examId: number) => request<QuizSession[]>("GET", `/quizzes?exam_id=${examId}`),
   quiz: (id: number) => request<QuizDetail>("GET", `/quizzes/${id}`),
   answer: (id: number, d: { question_id: number; selected_option_ids: number[]; unsure: boolean; time_ms: number }) =>

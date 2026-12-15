@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -6,6 +6,8 @@ from .. import schemas
 from ..db import get_db
 from ..models import QuizSession
 from ..services import quiz as svc
+from ..services import review
+from ..services.topics import exam_topics, with_descendants
 
 router = APIRouter(prefix="/api/quizzes", tags=["cuestionarios"])
 
@@ -22,6 +24,19 @@ def _get(db: Session, session_id: int) -> QuizSession:
 def create_quiz(data: schemas.QuizCreate, db: Session = Depends(get_db)):
     s = svc.create_session(db, data)
     return svc.get_detail(db, _get(db, s.id))
+
+
+@router.get("/review-summary", response_model=schemas.ReviewSummary)
+def review_summary(exam_id: int, topic_ids: list[int] = Query(default=[]),
+                   only_flagged: bool = False, db: Session = Depends(get_db)):
+    """Cuántas preguntas falladas, vencidas, nuevas y postergadas hay para esos filtros."""
+    ids = with_descendants(exam_topics(db, exam_id), topic_ids) if topic_ids else None
+    plan = review.build_plan(review.load_candidates(db, exam_id, ids, only_flagged))
+    return schemas.ReviewSummary(
+        failed=plan.count(review.FAILED), due=plan.count(review.DUE),
+        new=plan.count(review.NEW), later=plan.count(review.LATER),
+        available=plan.available, next_review=plan.next_review,
+    )
 
 
 @router.get("", response_model=list[schemas.QuizSessionOut])

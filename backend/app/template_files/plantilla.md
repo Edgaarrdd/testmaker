@@ -7,7 +7,7 @@
 #   Referencia, Explicación (puede ocupar varias líneas).
 # - El texto antes de las alternativas es el enunciado (puede tener varias líneas).
 # - "Tema" debe coincidir con un tópico del examen (no importan mayúsculas ni tildes).
-# - Las líneas que empiezan con "#" (un solo #) fuera de las preguntas se ignoran.
+# - Las líneas que empiezan con "# " (un solo #) son comentarios y se ignoran en cualquier parte.
 
 ## Pregunta 1
 Tema: Describe cloud service types

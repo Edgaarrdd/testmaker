@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas
 from ..models import Answer, Exam, Question, QuestionStats, QuizSession
-from . import leitner
+from . import leitner, review
 from .topics import domain_of, exam_topics, with_descendants
 
 
@@ -18,20 +18,24 @@ def create_session(db: Session, data: schemas.QuizCreate, rng: random.Random | N
     if exam is None:
         raise HTTPException(404, "Examen no encontrado")
 
-    stmt = (select(Question).where(Question.exam_id == exam.id, Question.status == "approved")
-            .options(selectinload(Question.options)))
-    if data.topic_ids:
-        ids = with_descendants(exam_topics(db, exam.id), data.topic_ids)
-        stmt = stmt.where(Question.topic_id.in_(ids))
-    if data.only_flagged:
-        stmt = stmt.where(Question.flagged.is_(True))
-    questions = list(db.scalars(stmt))
+    topic_ids = (with_descendants(exam_topics(db, exam.id), data.topic_ids)
+                 if data.topic_ids else None)
+    questions = review.load_candidates(db, exam.id, topic_ids, data.only_flagged)
     if not questions:
         raise HTTPException(400, "No hay preguntas aprobadas que cumplan esos filtros.")
 
-    rng.shuffle(questions)
-    if data.count:
-        questions = questions[: data.count]
+    if data.mode == "review":
+        plan = review.build_plan(questions)
+        questions = review.select_questions(questions, data.count, rng=rng)
+        if not questions:
+            when = (f" La próxima vuelve el {plan.next_review:%d-%m-%Y}."
+                    if plan.next_review else "")
+            raise HTTPException(400, "¡Al día! No tienes preguntas falladas, vencidas ni "
+                                     f"nuevas en estos tópicos.{when}")
+    else:
+        rng.shuffle(questions)
+        if data.count:
+            questions = questions[: data.count]
 
     items = []
     for q in questions:

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, type Exam, type QuizSession } from "../api";
+import { api, MODE_LABEL, type Exam, type QuizSession } from "../api";
 
 export default function HistoryTab({ exam }: { exam: Exam }) {
   const [items, setItems] = useState<QuizSession[] | null>(null);
@@ -24,7 +24,7 @@ export default function HistoryTab({ exam }: { exam: Exam }) {
           {items.map((s) => (
             <tr key={s.id}>
               <td className="small">{new Date(s.started_at).toLocaleString("es-CL")}</td>
-              <td className="small">{s.mode === "practice" ? "Práctica" : s.mode}</td>
+              <td className="small">{MODE_LABEL[s.mode] ?? s.mode}</td>
               <td className="small">{s.answered}/{s.total}</td>
               <td>
                 {s.status === "finished" ? (
