@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Icon } from "./TopBar";
 import { api, MODE_LABEL, type Exam, type QuizSession } from "../api";
 
 export default function HistoryTab({ exam }: { exam: Exam }) {
@@ -17,7 +18,7 @@ export default function HistoryTab({ exam }: { exam: Exam }) {
   if (!items.length) return <div className="card muted">Aún no has rendido cuestionarios de este examen.</div>;
 
   return (
-    <div className="card" style={{ padding: 0 }}>
+    <div className="card flat">
       <table>
         <thead><tr><th>Fecha</th><th>Modo</th><th>Respondidas</th><th>Puntaje</th><th></th></tr></thead>
         <tbody>
@@ -36,9 +37,9 @@ export default function HistoryTab({ exam }: { exam: Exam }) {
               <td>
                 <div className="row" style={{ gap: ".4rem", flexWrap: "nowrap" }}>
                   {s.status === "finished"
-                    ? <Link to={`/quiz/${s.id}/result`}><button>Ver</button></Link>
-                    : <Link to={`/quiz/${s.id}`}><button>Continuar</button></Link>}
-                  <button className="danger" onClick={() => remove(s)}>✕</button>
+                    ? <Link to={`/quiz/${s.id}/result`} className="btn sm">Ver</Link>
+                    : <Link to={`/quiz/${s.id}`} className="btn sm">Continuar</Link>}
+                  <button className="danger sm icon-btn" title="Eliminar" aria-label="Eliminar sesión" onClick={() => remove(s)}><Icon name="close" /></button>
                 </div>
               </td>
             </tr>

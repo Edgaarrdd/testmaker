@@ -1,20 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Icon } from "./TopBar";
 import { api, MODE_LABEL, topicTree, type Exam, type QuizMode, type QuizSession, type ReviewSummary, type Topic } from "../api";
 
 const COUNTS = [5, 10, 20, 40, 0];
 
 const fmtDate = (d: string) =>
   new Date(d + "T00:00:00").toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" });
-
-function Stat({ value, label, tone, hint }: { value: number; label: string; tone: string; hint: string }) {
-  return (
-    <div title={hint} style={{ flex: 1, minWidth: 90, padding: ".6rem .75rem", borderRadius: 8, background: `var(--${tone}-soft, #eef0f3)` }}>
-      <div style={{ fontSize: "1.5rem", fontWeight: 700, color: `var(--${tone}, var(--muted))`, lineHeight: 1.1 }}>{value}</div>
-      <div className="small muted">{label}</div>
-    </div>
-  );
-}
 
 export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[] }) {
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -58,133 +50,147 @@ export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[]
 
   if (exam.total_questions === 0) {
     return (
-      <div className="card stack">
-        <h2>Todavía no hay preguntas</h2>
-        <p className="muted">Importa un archivo o crea preguntas a mano para empezar a practicar.</p>
-        <div className="row">
-          <Link to={`/exams/${exam.id}?tab=import`}><button className="primary">Importar preguntas</button></Link>
-          <Link to={`/exams/${exam.id}/questions/new`}><button>Crear pregunta</button></Link>
+      <section className="card lg stack">
+        <h2 style={{ margin: 0 }}>Todavía no hay preguntas</h2>
+        <p className="muted" style={{ margin: 0 }}>Importa un archivo o crea preguntas a mano para empezar a practicar.</p>
+        <div className="row tight">
+          <Link to={`/exams/${exam.id}?tab=import`} className="btn primary"><Icon name="upload_file" />Importar preguntas</Link>
+          <Link to={`/exams/${exam.id}/questions/new`} className="btn">Crear pregunta</Link>
         </div>
-      </div>
+      </section>
     );
   }
 
   const reviewCount = summary ? (count ? Math.min(count, summary.available) : summary.available) : 0;
+  const tree = topicTree(topics.filter((t) => t.active));
 
   return (
-    <div className="stack">
+    <div className="stack-lg">
       {pending.length > 0 && (
-        <div className="card">
-          <h3>Sesiones sin terminar</h3>
+        <section className="card stack" style={{ gap: "var(--g-sm)" }}>
+          <h3 style={{ margin: 0 }}>Sesiones sin terminar</h3>
           {pending.map((s) => (
-            <div key={s.id} className="row spread" style={{ padding: ".3rem 0" }}>
-              <span className="small">
-                {MODE_LABEL[s.mode] ?? s.mode} · {new Date(s.started_at).toLocaleString("es-CL")} · {s.answered}/{s.total} respondidas
+            <div key={s.id} className="row spread" style={{ marginTop: "var(--g-sm)" }}>
+              <span className="small num">
+                <span className="badge gray" style={{ marginRight: "var(--g-sm)" }}>{MODE_LABEL[s.mode] ?? s.mode}</span>
+                {new Date(s.started_at).toLocaleString("es-CL")} · {s.answered}/{s.total} respondidas
               </span>
-              <Link to={`/quiz/${s.id}`}><button>Continuar</button></Link>
+              <Link to={`/quiz/${s.id}`} className="btn sm">Continuar</Link>
             </div>
           ))}
-        </div>
+        </section>
       )}
 
-      <div className="card stack" style={{ borderColor: "var(--ok)" }}>
-        <div className="row spread">
-          <h2 style={{ margin: 0 }}>Simulacro de examen</h2>
-          <span className="badge ok">Como el real</span>
+      <section className="card stack">
+        <div style={{ maxWidth: 672 }}>
+          <div className="row tight">
+            <h2 style={{ margin: 0 }}>Simulacro de examen</h2>
+            <span className="badge">Como el real</span>
+          </div>
+          <p className="muted" style={{ margin: "var(--g-xs) 0 0" }}>
+            Preguntas de todos los dominios repartidas según su peso oficial, con temporizador y sin ver
+            si acertaste hasta entregar. Puedes cambiar respuestas y marcar para revisar. Al final verás un
+            puntaje estimado sobre {exam.max_score} (aprobación {exam.passing_score}).
+          </p>
         </div>
-        <p className="muted small" style={{ margin: 0 }}>
-          Preguntas de todos los dominios repartidas según su peso oficial, con temporizador y sin ver
-          si acertaste hasta entregar. Puedes cambiar respuestas y marcar para revisar. Al final verás un
-          puntaje estimado sobre {exam.max_score} (aprobación {exam.passing_score}).
-        </p>
-        <div className="row" style={{ alignItems: "flex-end" }}>
+        <div className="row" style={{ alignItems: "flex-end", gap: "var(--g-lg)" }}>
           <label className="field">Preguntas
-            <input type="number" min={5} max={exam.total_questions} value={examCount} style={{ width: 90 }}
+            <input type="number" min={5} max={exam.total_questions} value={examCount} style={{ width: 96 }}
               onChange={(e) => setExamCount(Number(e.target.value))} />
           </label>
           <label className="field">Minutos
-            <input type="number" min={1} max={600} value={examMinutes} style={{ width: 90 }}
+            <input type="number" min={1} max={600} value={examMinutes} style={{ width: 96 }}
               onChange={(e) => setExamMinutes(Number(e.target.value))} />
           </label>
-          <button className="primary" style={{ background: "var(--ok)", borderColor: "var(--ok)" }}
-            disabled={examCount < 1} onClick={() => start("exam")}>Iniciar simulacro ⏱</button>
+          <button className="primary wide" disabled={examCount < 1} onClick={() => start("exam")}>
+            <Icon name="timer" />Iniciar simulacro
+          </button>
         </div>
-        <div className="muted small">
-          Tienes {exam.total_questions} preguntas en total. Puedes guardar la cantidad y duración por defecto en <b>Editar</b> (examen).
+        <div className="small muted">
+          Tienes {exam.total_questions} preguntas en total. La cantidad y duración por defecto se guardan en <b>Editar</b>.
         </div>
+      </section>
+
+      {error && <div className="alert">{error}</div>}
+
+      <div className="grid-2">
+        <article className="card card-col">
+          <div className="stack" style={{ gap: "var(--g-md)" }}>
+            <div className="row spread tight">
+              <h2 style={{ margin: 0 }}>Repaso adaptativo</h2>
+              <span className="badge">Recomendado</span>
+            </div>
+            <p className="small muted" style={{ margin: 0 }}>
+              Primero las que fallaste, luego las que toca repasar y después las nuevas, priorizando tus tópicos más débiles.
+            </p>
+            {summary && (
+              <div className="grid-4" style={{ gridTemplateColumns: "repeat(2, 1fr)", gap: "var(--g-sm)" }}>
+                <div className="stat bad" title="Las fallaste la última vez (o acertaste sin estar seguro). Disponibles de inmediato."><span className="label">Falladas</span><span className="value">{summary.failed}</span></div>
+                <div className="stat warn" title="Las acertaste antes y ya llegó su fecha de repaso."><span className="label">Toca repasar</span><span className="value">{summary.due}</span></div>
+                <div className="stat" title="Nunca las has respondido."><span className="label">Nuevas</span><span className="value">{summary.new}</span></div>
+                <div className="stat ok" title="Las acertaste; vuelven cuando les toque."><span className="label">Postergadas</span><span className="value">{summary.later}</span></div>
+              </div>
+            )}
+            {summary && summary.available === 0 && (
+              <div className="alert ok small">¡Al día! No tienes preguntas pendientes en estos tópicos.</div>
+            )}
+          </div>
+          <footer className="card-foot">
+            <span className="small muted">{summary?.next_review ? `Próxima: ${fmtDate(summary.next_review)}` : ""}</span>
+            <button className="primary" disabled={!summary || summary.available === 0} onClick={() => start("review")}>
+              {reviewCount > 0 ? `Repasar ${reviewCount} ${reviewCount === 1 ? "pregunta" : "preguntas"}` : "Repasar"}
+            </button>
+          </footer>
+        </article>
+
+        <article className="card card-col">
+          <div className="stack" style={{ gap: "var(--g-md)" }}>
+            <h2 style={{ margin: 0 }}>Práctica libre</h2>
+            <p className="small muted" style={{ margin: 0 }}>
+              Preguntas al azar de los tópicos elegidos, incluidas las que ya dominas. Útil para un repaso general;
+              tus respuestas igual cuentan para el repaso adaptativo.
+            </p>
+          </div>
+          <footer className="card-foot">
+            <span className="small muted">Sin límite de tiempo</span>
+            <button onClick={() => start("practice")}>Iniciar práctica libre</button>
+          </footer>
+        </article>
       </div>
 
-      <div className="card stack">
-        <h2>¿Qué quieres estudiar?</h2>
-        <p className="muted small" style={{ margin: 0 }}>Sin tópicos marcados se usan todos.</p>
+      <section className="card stack">
         <div>
-          {topicTree(topics.filter((t) => t.active)).map(({ topic, depth }) => (
-            <label key={topic.id} className="row" style={{ gap: ".5rem", padding: `.2rem 0 .2rem ${depth * 24}px` }}>
-              <input type="checkbox" checked={selected.has(topic.id)} onChange={() => toggle(topic.id)} />
-              <span style={{ fontWeight: depth === 0 ? 600 : 400 }}>{topic.name}</span>
-              {topic.weight_min != null && <span className="badge gray">{topic.weight_min}–{topic.weight_max}%</span>}
-              {topic.question_count > 0 && <span className="muted small">{topic.question_count} preg.</span>}
+          <h2 style={{ margin: 0 }}>¿Qué quieres estudiar?</h2>
+          <p className="small muted" style={{ margin: "var(--g-xs) 0 0" }}>
+            Afecta al repaso adaptativo y a la práctica libre. Sin tópicos marcados se usan todos los dominios del examen.
+          </p>
+        </div>
+        <div>
+          {tree.map(({ topic, depth }) => (
+            <label key={topic.id} className="topic-row" style={depth === 0
+              ? { padding: "var(--g-sm) 0" }
+              : { marginLeft: 8 + (depth - 1) * 24, padding: "var(--g-xs) 0 var(--g-xs) 24px", borderLeft: "1px solid var(--outline-variant)" }}>
+              <span className="row tight" style={{ flexWrap: "nowrap" }}>
+                <input type="checkbox" checked={selected.has(topic.id)} onChange={() => toggle(topic.id)} />
+                <span style={{ fontWeight: depth === 0 ? 600 : 400 }}>{topic.name}</span>
+                {topic.weight_min != null && <span className="badge gray mono-sm">{topic.weight_min}–{topic.weight_max ?? topic.weight_min}%</span>}
+              </span>
+              {topic.question_count > 0 && <span className="mono-sm muted" style={{ whiteSpace: "nowrap" }}>{topic.question_count} preg.</span>}
             </label>
           ))}
         </div>
-        <div className="row">
+        <div className="row divider-top" style={{ alignItems: "flex-end", gap: "var(--g-lg)" }}>
           <label className="field">Cantidad
             <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
               {COUNTS.map((c) => <option key={c} value={c}>{c === 0 ? "Todas" : c}</option>)}
             </select>
           </label>
-          <label className="row small" style={{ alignSelf: "flex-end", gap: ".4rem" }}>
+          <label className="check small" style={{ paddingBottom: "var(--g-sm)" }}>
             <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} />
-            Solo preguntas marcadas 🚩
+            Solo preguntas marcadas <Icon name="flag" className="text-secondary" />
           </label>
         </div>
-        {error && <div className="alert">{error}</div>}
-      </div>
-
-      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
-        <div className="card stack" style={{ borderColor: "var(--accent)" }}>
-          <div className="row spread">
-            <h2 style={{ margin: 0 }}>Repaso adaptativo</h2>
-            <span className="badge">Recomendado</span>
-          </div>
-          <p className="muted small" style={{ margin: 0 }}>
-            Primero las que fallaste, luego las que ya toca repasar y después las nuevas, priorizando tus tópicos más débiles.
-            Las que acertaste quedan postergadas hasta su fecha de repaso.
-          </p>
-          {summary && (
-            <div className="row" style={{ gap: ".5rem", alignItems: "stretch" }}>
-              <Stat value={summary.failed} label="Falladas" tone="bad" hint="Las fallaste la última vez (o acertaste sin estar seguro). Disponibles de inmediato." />
-              <Stat value={summary.due} label="Toca repasar" tone="warn" hint="Las acertaste antes y ya llegó su fecha de repaso." />
-              <Stat value={summary.new} label="Nuevas" tone="accent" hint="Nunca las has respondido." />
-              <Stat value={summary.later} label="Postergadas" tone="ok" hint="Las acertaste; vuelven cuando les toque." />
-            </div>
-          )}
-          {summary && summary.available === 0 ? (
-            <div className="alert ok small">
-              ¡Al día! No tienes preguntas pendientes en estos tópicos.
-              {summary.next_review && <> La próxima vuelve el <b>{fmtDate(summary.next_review)}</b>.</>}
-            </div>
-          ) : (
-            summary?.next_review && (
-              <div className="muted small">Próxima postergada: {fmtDate(summary.next_review)}.</div>
-            )
-          )}
-          <div>
-            <button className="primary" disabled={!summary || summary.available === 0} onClick={() => start("review")}>
-              Repasar {reviewCount > 0 ? `${reviewCount} preguntas` : ""} ▶
-            </button>
-          </div>
-        </div>
-
-        <div className="card stack">
-          <h2 style={{ margin: 0 }}>Práctica libre</h2>
-          <p className="muted small" style={{ margin: 0 }}>
-            Preguntas al azar de los tópicos elegidos, incluidas las que ya dominas. Útil para un repaso general.
-            Tus respuestas igual cuentan para el repaso adaptativo.
-          </p>
-          <div><button onClick={() => start("practice")}>Práctica libre ▶</button></div>
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

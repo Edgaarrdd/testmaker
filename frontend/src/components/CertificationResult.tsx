@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type AttemptsInfo, type Exam } from "../api";
+import { Icon } from "./TopBar";
 
 export const fmtDay = (d: string) =>
   new Date(d + "T00:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" });
@@ -10,9 +11,14 @@ const todayISO = () => {
 };
 
 /** Registro del resultado REAL del examen de certificación (no de los simulacros). */
-export default function CertificationResult({ exam, onChange }: { exam: Exam; onChange: () => void }) {
+export default function CertificationResult({ exam, onChange, open, onOpenChange: setOpen }: {
+  exam: Exam;
+  onChange: () => void;
+  /** El formulario se abre desde el botón "Registrar resultado" de la cabecera del examen. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const [info, setInfo] = useState<AttemptsInfo | null>(null);
-  const [open, setOpen] = useState(false);
   const [showList, setShowList] = useState(false);
   const [takenOn, setTakenOn] = useState(todayISO());
   const [passed, setPassed] = useState<boolean | null>(null);
@@ -63,12 +69,12 @@ export default function CertificationResult({ exam, onChange }: { exam: Exam; on
   const passedAttempt = [...info.attempts].reverse().find((a) => a.passed);
 
   const list = info.attempts.length > 0 && (
-    <div className="small" style={{ marginTop: ".5rem" }}>
+    <div className="small" style={{ marginTop: "var(--g-md)" }}>
       <button className="link" onClick={() => setShowList(!showList)}>
         {showList ? "Ocultar" : "Ver"} intentos registrados ({info.attempts.length})
       </button>
       {showList && (
-        <table style={{ marginTop: ".4rem" }}>
+        <table style={{ marginTop: "var(--g-sm)" }}>
           <tbody>
             {[...info.attempts].reverse().map((a) => (
               <tr key={a.id}>
@@ -76,7 +82,7 @@ export default function CertificationResult({ exam, onChange }: { exam: Exam; on
                 <td><span className={`badge ${a.passed ? "ok" : "bad"}`}>{a.passed ? "Aprobado" : "No aprobado"}</span></td>
                 <td>{a.score != null ? `${a.score}/${exam.max_score}` : <span className="muted">sin puntaje</span>}</td>
                 <td className="muted">{a.notes}</td>
-                <td><button className="danger" title="Eliminar" onClick={() => remove(a.id)}>✕</button></td>
+                <td><button className="danger icon-btn" title="Eliminar" aria-label="Eliminar intento" onClick={() => remove(a.id)}><Icon name="close" /></button></td>
               </tr>
             ))}
           </tbody>
@@ -86,19 +92,17 @@ export default function CertificationResult({ exam, onChange }: { exam: Exam; on
   );
 
   const form = open && (
-    <div className="card stack" style={{ marginTop: ".75rem" }}>
-      <h3 style={{ margin: 0 }}>¿Cómo te fue en el examen {exam.code}?</h3>
-      <div className="row" style={{ gap: ".75rem" }}>
-        <button onClick={() => setPassed(true)} style={{
-          fontSize: "1.05rem", padding: ".7rem 1.2rem",
-          background: passed === true ? "var(--ok)" : undefined, color: passed === true ? "#fff" : "var(--ok)",
-          borderColor: "var(--ok)", borderWidth: 2,
-        }}>✅ Aprobado</button>
-        <button onClick={() => setPassed(false)} style={{
-          fontSize: "1.05rem", padding: ".7rem 1.2rem",
-          background: passed === false ? "var(--bad)" : undefined, color: passed === false ? "#fff" : "var(--bad)",
-          borderColor: "var(--bad)", borderWidth: 2,
-        }}>❌ No aprobado</button>
+    <div className="card stack enter" style={{ marginTop: info.attempts.length ? "var(--g-md)" : 0 }}>
+      <h2 style={{ margin: 0 }}>¿Cómo te fue en el examen {exam.code}?</h2>
+      <div className="row" role="radiogroup" aria-label="Resultado">
+        <button role="radio" aria-checked={passed === true} onClick={() => setPassed(true)} style={{
+          padding: "var(--g-md) var(--g-xl)", borderWidth: 2, borderColor: "var(--primary)",
+          background: passed === true ? "var(--primary)" : undefined, color: passed === true ? "var(--on-primary)" : "var(--primary)",
+        }}><Icon name="check_circle" />Aprobado</button>
+        <button role="radio" aria-checked={passed === false} onClick={() => setPassed(false)} style={{
+          padding: "var(--g-md) var(--g-xl)", borderWidth: 2, borderColor: "var(--error)",
+          background: passed === false ? "var(--error)" : undefined, color: passed === false ? "var(--on-error)" : "var(--error)",
+        }}><Icon name="cancel" />No aprobado</button>
       </div>
       <div className="row" style={{ alignItems: "flex-end" }}>
         <label className="field">Fecha del examen
@@ -122,13 +126,14 @@ export default function CertificationResult({ exam, onChange }: { exam: Exam; on
 
   if (info.passed_on && passedAttempt) {
     return (
-      <div className="card" style={{ borderColor: "var(--ok)", background: "var(--ok-soft)" }}>
-        <div className="row spread">
+      <div className="card" style={{ borderColor: "var(--primary-line)", background: "var(--primary-soft)" }}>
+        <div className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>
+          <Icon name="workspace_premium" className="text-primary" />
           <div>
-            <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "var(--ok)" }}>
-              {celebrate ? "🎉🎉 ¡Felicitaciones! " : "🏆 "}Certificación aprobada
+            <div className="text-primary" style={{ fontFamily: "var(--font-display)", fontSize: 22, lineHeight: "28px", fontWeight: 600 }}>
+              {celebrate ? "¡Felicitaciones! " : ""}Certificación aprobada
             </div>
-            <div className="small">
+            <div className="small num">
               {exam.code} · {fmtDay(passedAttempt.taken_on)}
               {passedAttempt.score != null && <> · <b>{passedAttempt.score}/{exam.max_score}</b></>}
               {failed.length > 0 && <span className="muted"> · aprobada en el intento {info.attempts.indexOf(passedAttempt) + 1}</span>}
@@ -140,29 +145,24 @@ export default function CertificationResult({ exam, onChange }: { exam: Exam; on
     );
   }
 
+  if (failed.length === 0 && !open) return null;
+
   return (
     <div>
       {failed.length > 0 ? (
-        <div className="card" style={{ borderColor: "var(--warn)", background: "var(--warn-soft)" }}>
+        <div className="card" style={{ borderColor: "transparent", background: "var(--secondary-container)", color: "var(--on-secondary-container)" }}>
           <div className="row spread">
-            <div className="small">
+            <div className="small" style={{ maxWidth: 640 }}>
               <b>Último intento: no aprobado</b> el {fmtDay(failed[failed.length - 1].taken_on)}
               {failed[failed.length - 1].score != null && <> ({failed[failed.length - 1].score}/{exam.max_score})</>}.
               {info.next_retake_on && <> Puedes volver a rendirlo desde el <b>{fmtDay(info.next_retake_on)}</b></>}
               {info.attempts_left_in_year != null && <> · te quedan {info.attempts_left_in_year} intentos en la ventana de 12 meses</>}.
-              <div className="muted">Revisa los dominios más débiles en Preparación y repásalos antes del próximo intento.</div>
+              <div style={{ opacity: .85, marginTop: "var(--g-xs)" }}>Revisa los dominios más débiles en Preparación y repásalos antes del próximo intento.</div>
             </div>
-            {!open && <button className="primary" onClick={() => setOpen(true)}>Registrar nuevo intento</button>}
           </div>
           {list}
         </div>
-      ) : (
-        !open && (
-          <button onClick={() => setOpen(true)} style={{ borderColor: "var(--ok)", color: "var(--ok)", fontWeight: 600 }}>
-            🏁 Registrar resultado del examen
-          </button>
-        )
-      )}
+      ) : null}
       {form}
     </div>
   );
