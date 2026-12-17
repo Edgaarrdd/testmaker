@@ -29,6 +29,30 @@ class ExamOut(ORM, ExamIn):
     created_at: datetime
     total_questions: int = 0
     total_sessions: int = 0
+    # Resultado real de la certificación (no simulacros)
+    passed_on: date | None = None
+    passed_score: int | None = None
+    real_attempts: int = 0
+
+
+class AttemptIn(BaseModel):
+    taken_on: date
+    passed: bool
+    score: int | None = Field(None, ge=0, le=1000)
+    notes: str | None = Field(None, max_length=1000)
+
+
+class AttemptOut(ORM, AttemptIn):
+    id: int
+    exam_id: int
+    created_at: datetime | None = None
+
+
+class AttemptsInfo(BaseModel):
+    attempts: list[AttemptOut]        # del más antiguo al más reciente
+    passed_on: date | None            # fecha del intento aprobado, si existe
+    next_retake_on: date | None       # desde cuándo puedes volver a rendirlo (si no aprobaste)
+    attempts_left_in_year: int | None # intentos que quedan en la ventana de 12 meses
 
 
 class TopicIn(BaseModel):

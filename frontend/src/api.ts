@@ -16,8 +16,20 @@ export interface Exam {
   created_at: string;
   total_questions: number;
   total_sessions: number;
+  passed_on: string | null;
+  passed_score: number | null;
+  real_attempts: number;
 }
-export type ExamIn = Omit<Exam, "id" | "created_at" | "total_questions" | "total_sessions">;
+export type ExamIn = Omit<Exam, "id" | "created_at" | "total_questions" | "total_sessions" | "passed_on" | "passed_score" | "real_attempts">;
+
+export interface AttemptIn { taken_on: string; passed: boolean; score: number | null; notes: string | null }
+export interface Attempt extends AttemptIn { id: number; exam_id: number; created_at: string | null }
+export interface AttemptsInfo {
+  attempts: Attempt[];
+  passed_on: string | null;
+  next_retake_on: string | null;
+  attempts_left_in_year: number | null;
+}
 
 export interface Topic {
   id: number;
@@ -224,6 +236,10 @@ export const api = {
   createExam: (d: ExamIn) => request<Exam>("POST", "/exams", d),
   updateExam: (id: number, d: ExamIn) => request<Exam>("PUT", `/exams/${id}`, d),
   deleteExam: (id: number) => request<void>("DELETE", `/exams/${id}`),
+
+  attempts: (examId: number) => request<AttemptsInfo>("GET", `/exams/${examId}/attempts`),
+  addAttempt: (examId: number, d: AttemptIn) => request<AttemptsInfo>("POST", `/exams/${examId}/attempts`, d),
+  deleteAttempt: (id: number) => request<void>("DELETE", `/attempts/${id}`),
 
   topics: (examId: number) => request<Topic[]>("GET", `/exams/${examId}/topics`),
   createTopic: (examId: number, d: TopicIn) => request<Topic>("POST", `/exams/${examId}/topics`, d),

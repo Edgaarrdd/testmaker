@@ -1,0 +1,45 @@
+{
+  "code": "SC-900",
+  "name": "Microsoft Security, Compliance, and Identity Fundamentals",
+  "provider": "Microsoft",
+  "passing_score": 700,
+  "max_score": 1000,
+  "duration_minutes": 45,
+  "outline_version": "Skills measured as of October 21, 2026",
+  "topics": [
+    {
+      "name": "Describe the concepts of security, compliance, and identity", "weight_min": 10, "weight_max": 15,
+      "children": [
+        "Describe security and compliance concepts",
+        "Define identity concepts"
+      ]
+    },
+    {
+      "name": "Describe the capabilities of Microsoft Entra", "weight_min": 25, "weight_max": 30,
+      "children": [
+        "Describe function and identity types of Microsoft Entra ID",
+        "Describe authentication capabilities of Microsoft Entra ID",
+        "Describe access management capabilities of Microsoft Entra ID",
+        "Describe identity protection and governance capabilities of Microsoft Entra"
+      ]
+    },
+    {
+      "name": "Describe the capabilities of Microsoft security solutions", "weight_min": 35, "weight_max": 40,
+      "children": [
+        "Describe core infrastructure security services in Azure",
+        "Describe security management capabilities of Azure",
+        "Describe capabilities of Microsoft Sentinel",
+        "Describe threat protection with Microsoft Defender XDR"
+      ]
+    },
+    {
+      "name": "Describe the capabilities of Microsoft compliance solutions", "weight_min": 20, "weight_max": 25,
+      "children": [
+        "Describe Microsoft Service Trust Portal and privacy principles",
+        "Describe compliance management capabilities of Microsoft Purview",
+        "Describe information protection, data lifecycle management, and data governance capabilities of Microsoft Purview",
+        "Describe insider risk, eDiscovery, and audit capabilities in Microsoft Purview"
+      ]
+    }
+  ]
+}

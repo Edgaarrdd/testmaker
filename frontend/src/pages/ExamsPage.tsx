@@ -54,10 +54,22 @@ export default function ExamsPage() {
               <div className="muted small">
                 {e.total_questions} preguntas · {e.total_sessions} sesiones
               </div>
-              {days !== null && (
-                <div className="small" style={{ marginTop: ".4rem" }}>
-                  {days > 0 ? `⏳ Faltan ${days} días` : days === 0 ? "📅 ¡Es hoy!" : `Fecha objetivo pasada (${-days} días)`}
+              {e.passed_on ? (
+                <div style={{ marginTop: ".5rem" }}>
+                  <span className="badge ok" style={{ fontSize: ".85rem" }}>
+                    🏆 Aprobado · {new Date(e.passed_on + "T00:00:00").toLocaleDateString("es-CL")}
+                    {e.passed_score != null && ` · ${e.passed_score}`}
+                  </span>
                 </div>
+              ) : (
+                <>
+                  {e.real_attempts > 0 && <div className="small" style={{ marginTop: ".4rem", color: "var(--warn)" }}>Intentos reales: {e.real_attempts}</div>}
+                  {days !== null && (
+                    <div className="small" style={{ marginTop: ".4rem" }}>
+                      {days > 0 ? `⏳ Faltan ${days} días` : days === 0 ? "📅 ¡Es hoy!" : `Fecha objetivo pasada (${-days} días)`}
+                    </div>
+                  )}
+                </>
               )}
             </Link>
           );

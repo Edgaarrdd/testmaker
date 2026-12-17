@@ -53,6 +53,14 @@ En **Estudiar → Simulacro de examen** eliges cantidad de preguntas y minutos (
 - **Puntaje parcial** como en Microsoft: en las preguntas de "elige N" cada alternativa correcta suma un punto (no se pueden marcar más de las pedidas). No hay castigo por adivinar: responde todas.
 - Las respuestas alimentan el repaso adaptativo. Una pregunta marcada para revisar cuenta como "no estaba seguro".
 
+## Registrar el resultado real del examen
+
+En la página de cada examen, **🏁 Registrar resultado del examen** guarda el resultado de la certificación real (no de los simulacros): fecha, ✅ aprobado / ❌ no aprobado, puntaje oficial (opcional) y notas.
+
+- **Aprobado:** el examen queda marcado con 🏆 en la lista y en su página.
+- **No aprobado:** muestra desde qué fecha puedes reintentarlo según la política de Microsoft (24 horas tras el primer intento, 14 días entre los siguientes, máximo 5 intentos en 12 meses).
+- Si te equivocas, en "Ver intentos registrados" puedes borrar un registro.
+
 ## Pestaña Preparación
 
 - **Índice de preparación**: tu % de aciertos reciente por dominio, ponderado por el peso de cada dominio, expresado sobre 1000.

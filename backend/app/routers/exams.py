@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -5,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from .. import schemas
 from ..db import get_db
-from ..models import Exam, Question, QuizSession, Topic
+from ..models import CertificationAttempt, Exam, Question, QuizSession, Topic
+from ..services import attempts as attempts_svc
 from ..services import readiness
 from ..services.topics import exam_topics
 
@@ -18,6 +21,11 @@ def _exam_out(db: Session, exam: Exam) -> schemas.ExamOut:
                    .where(QuizSession.exam_id == exam.id))
     out = schemas.ExamOut.model_validate(exam)
     out.total_questions, out.total_sessions = nq or 0, ns or 0
+    out.real_attempts = len(exam.attempts)
+    passed = [a for a in exam.attempts if a.passed]
+    if passed:
+        last = max(passed, key=lambda a: (a.taken_on, a.id))
+        out.passed_on, out.passed_score = last.taken_on, last.score
     return out
 
 
@@ -73,6 +81,35 @@ def delete_exam(exam_id: int, db: Session = Depends(get_db)):
 def exam_readiness(exam_id: int, db: Session = Depends(get_db)):
     """Preparación por dominio (respuestas recientes), índice ponderado y simulacros."""
     return readiness.compute(db, get_exam_or_404(db, exam_id))
+
+
+# ---------- Resultado real de la certificación ----------
+
+@router.get("/exams/{exam_id}/attempts", response_model=schemas.AttemptsInfo)
+def list_attempts(exam_id: int, db: Session = Depends(get_db)):
+    return attempts_svc.info(get_exam_or_404(db, exam_id))
+
+
+@router.post("/exams/{exam_id}/attempts", response_model=schemas.AttemptsInfo, status_code=201)
+def add_attempt(exam_id: int, data: schemas.AttemptIn, db: Session = Depends(get_db)):
+    exam = get_exam_or_404(db, exam_id)
+    if data.score is not None and data.score > exam.max_score:
+        raise HTTPException(400, f"El puntaje no puede superar {exam.max_score}.")
+    if data.taken_on > date.today() + timedelta(days=1):
+        raise HTTPException(400, "La fecha no puede ser futura.")
+    exam.attempts.append(CertificationAttempt(**data.model_dump()))
+    db.commit()
+    db.refresh(exam)
+    return attempts_svc.info(exam)
+
+
+@router.delete("/attempts/{attempt_id}", status_code=204)
+def delete_attempt(attempt_id: int, db: Session = Depends(get_db)):
+    a = db.get(CertificationAttempt, attempt_id)
+    if a is None:
+        raise HTTPException(404, "Intento no encontrado")
+    db.delete(a)
+    db.commit()
 
 
 # ---------- Tópicos ----------

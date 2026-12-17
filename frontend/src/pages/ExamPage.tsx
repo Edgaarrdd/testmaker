@@ -9,6 +9,7 @@ import ReadinessTab from "../components/ReadinessTab";
 import StudyTab from "../components/StudyTab";
 import TopicsTab from "../components/TopicsTab";
 import { daysUntil } from "./ExamsPage";
+import CertificationResult from "../components/CertificationResult";
 
 const TABS = [
   ["study", "Estudiar"],
@@ -75,7 +76,7 @@ export default function ExamPage() {
             <h1 style={{ marginTop: ".4rem" }}>{exam.name}</h1>
             <div className="muted small">
               {exam.total_questions} preguntas · aprobación {exam.passing_score}/{exam.max_score}
-              {days !== null && days >= 0 && ` · faltan ${days} días`}
+              {!exam.passed_on && days !== null && days >= 0 && ` · faltan ${days} días`}
             </div>
           </div>
           <div className="row">
@@ -86,6 +87,9 @@ export default function ExamPage() {
       )}
 
       <div>
+        <div style={{ marginBottom: "1rem" }}>
+          <CertificationResult exam={exam} onChange={reload} />
+        </div>
         <div className="tabs">
           {TABS.map(([k, label]) => (
             <button key={k} className={tab === k ? "active" : ""} onClick={() => setParams({ tab: k })}>

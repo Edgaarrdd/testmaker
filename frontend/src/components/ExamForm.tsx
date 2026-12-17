@@ -14,7 +14,12 @@ export default function ExamForm({ initial, onSubmit, onCancel, submitLabel }: {
   onCancel: () => void;
   submitLabel: string;
 }) {
-  const [d, setD] = useState<ExamIn>(initial ? { ...EMPTY, ...initial } : EMPTY);
+  const [d, setD] = useState<ExamIn>(() => {
+    if (!initial) return EMPTY;
+    const out = { ...EMPTY };
+    for (const k of Object.keys(EMPTY) as (keyof ExamIn)[]) (out as Record<string, unknown>)[k] = initial[k];
+    return out;
+  });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof ExamIn>(k: K, v: ExamIn[K]) => setD({ ...d, [k]: v });

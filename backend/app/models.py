@@ -42,6 +42,9 @@ class Exam(Base):
     questions: Mapped[list["Question"]] = relationship(
         back_populates="exam", cascade="all, delete-orphan"
     )
+    attempts: Mapped[list["CertificationAttempt"]] = relationship(
+        cascade="all, delete-orphan", order_by="CertificationAttempt.taken_on"
+    )
 
 
 class Topic(Base):
@@ -178,3 +181,16 @@ class QuestionStats(Base):
     box: Mapped[int] = mapped_column(Integer, default=1)
     next_review: Mapped[date | None] = mapped_column(Date)
     last_answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CertificationAttempt(Base):
+    """Un intento REAL del examen de certificación (no un simulacro)."""
+    __tablename__ = "certification_attempts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    exam_id: Mapped[int] = mapped_column(ForeignKey("exams.id", ondelete="CASCADE"), index=True)
+    taken_on: Mapped[date] = mapped_column(Date)
+    passed: Mapped[bool] = mapped_column(Boolean)
+    score: Mapped[int | None] = mapped_column(Integer)  # puntaje oficial, si lo anotas
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
