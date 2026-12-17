@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, type Exam, type Topic } from "../api";
+import CertificationResult from "../components/CertificationResult";
 import ExamForm from "../components/ExamForm";
 import HistoryTab from "../components/HistoryTab";
 import ImportTab from "../components/ImportTab";
 import QuestionsTab from "../components/QuestionsTab";
 import ReadinessTab from "../components/ReadinessTab";
 import StudyTab from "../components/StudyTab";
+import TopBar, { Icon, Page } from "../components/TopBar";
 import TopicsTab from "../components/TopicsTab";
-import { daysUntil } from "./ExamsPage";
-import CertificationResult from "../components/CertificationResult";
+import { DaysBadge } from "./ExamsPage";
 
 const TABS = [
   ["study", "Estudiar"],
@@ -29,6 +30,7 @@ export default function ExamPage() {
   const [topics, setTopics] = useState<Topic[]>([]);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+  const [recording, setRecording] = useState(false);
   const navigate = useNavigate();
 
   const reload = useCallback(async () => {
@@ -43,9 +45,20 @@ export default function ExamPage() {
 
   useEffect(() => { reload(); }, [reload]);
 
-  if (error) return <div className="alert">{error}</div>;
-  if (!exam) return <p className="muted">Cargando…</p>;
-  const days = daysUntil(exam.target_date);
+  const bar = (
+    <TopBar
+      back={{ to: "/", label: "Volver a Mis exámenes" }}
+      center={exam && (
+        <>
+          <span className="badge code">{exam.code}</span>
+          {exam.outline_version && <span className="small muted hide-sm">{exam.outline_version}</span>}
+        </>
+      )}
+    />
+  );
+
+  if (error) return <Page bar={bar}><div className="alert">{error}</div></Page>;
+  if (!exam) return <Page bar={bar}><p className="muted">Cargando…</p></Page>;
 
   const remove = async () => {
     if (!confirm(`¿Eliminar ${exam.code} con todas sus preguntas e historial? No se puede deshacer.`)) return;
@@ -54,56 +67,62 @@ export default function ExamPage() {
   };
 
   return (
-    <div className="stack">
-      <div className="small"><Link to="/">← Exámenes</Link></div>
-      {editing ? (
-        <ExamForm
-          initial={exam}
-          submitLabel="Guardar"
-          onCancel={() => setEditing(false)}
-          onSubmit={async (d) => {
-            setExam(await api.updateExam(exam.id, d));
-            setEditing(false);
-          }}
-        />
-      ) : (
-        <div className="row spread">
-          <div>
-            <div className="row">
-              <span className="badge">{exam.code}</span>
-              {exam.outline_version && <span className="muted small">{exam.outline_version}</span>}
+    <Page bar={bar}>
+      <div className="stack-lg">
+        {editing ? (
+          <section className="stack">
+            <h2>Editar examen</h2>
+            <ExamForm
+              initial={exam}
+              submitLabel="Guardar"
+              onCancel={() => setEditing(false)}
+              onSubmit={async (d) => {
+                setExam(await api.updateExam(exam.id, d));
+                setEditing(false);
+              }}
+            />
+          </section>
+        ) : (
+          <section aria-labelledby="exam-title" className="row spread" style={{ alignItems: "flex-start", gap: "var(--g-xl)" }}>
+            <div>
+              <div className="row tight">
+                <DaysBadge exam={exam} />
+                <span className="small muted num">
+                  {exam.total_questions} preguntas · aprobación {exam.passing_score}/{exam.max_score}
+                </span>
+              </div>
+              <h1 id="exam-title" style={{ margin: "var(--g-xs) 0 0" }}>{exam.name}</h1>
             </div>
-            <h1 style={{ marginTop: ".4rem" }}>{exam.name}</h1>
-            <div className="muted small">
-              {exam.total_questions} preguntas · aprobación {exam.passing_score}/{exam.max_score}
-              {!exam.passed_on && days !== null && days >= 0 && ` · faltan ${days} días`}
+            <div className="row tight">
+              {!exam.passed_on && !recording && (
+                <button onClick={() => setRecording(true)}><Icon name="flag" className="text-primary" />Registrar resultado</button>
+              )}
+              <button onClick={() => setEditing(true)}>Editar</button>
+              <button className="danger" onClick={remove}>Eliminar</button>
             </div>
-          </div>
-          <div className="row">
-            <button onClick={() => setEditing(true)}>Editar</button>
-            <button className="danger" onClick={remove}>Eliminar</button>
-          </div>
-        </div>
-      )}
+          </section>
+        )}
 
-      <div>
-        <div style={{ marginBottom: "1rem" }}>
-          <CertificationResult exam={exam} onChange={reload} />
+        <CertificationResult exam={exam} onChange={reload} open={recording} onOpenChange={setRecording} />
+
+        <div>
+          <div role="tablist" aria-label="Secciones del examen" className="tabs">
+            {TABS.map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "active" : ""} onClick={() => setParams({ tab: k })}>
+                {k === "questions" ? `${label} (${exam.total_questions})` : label}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel">
+            {tab === "study" && <StudyTab exam={exam} topics={topics} />}
+            {tab === "readiness" && <ReadinessTab exam={exam} />}
+            {tab === "questions" && <QuestionsTab exam={exam} topics={topics} onChange={reload} />}
+            {tab === "topics" && <TopicsTab exam={exam} topics={topics} onChange={reload} />}
+            {tab === "import" && <ImportTab exam={exam} topics={topics} onDone={() => { reload(); setParams({ tab: "questions" }); }} />}
+            {tab === "history" && <HistoryTab exam={exam} />}
+          </div>
         </div>
-        <div className="tabs">
-          {TABS.map(([k, label]) => (
-            <button key={k} className={tab === k ? "active" : ""} onClick={() => setParams({ tab: k })}>
-              {label}
-            </button>
-          ))}
-        </div>
-        {tab === "study" && <StudyTab exam={exam} topics={topics} />}
-        {tab === "readiness" && <ReadinessTab exam={exam} />}
-        {tab === "questions" && <QuestionsTab exam={exam} topics={topics} onChange={reload} />}
-        {tab === "topics" && <TopicsTab exam={exam} topics={topics} onChange={reload} />}
-        {tab === "import" && <ImportTab exam={exam} topics={topics} onDone={() => { reload(); setParams({ tab: "questions" }); }} />}
-        {tab === "history" && <HistoryTab exam={exam} />}
       </div>
-    </div>
+    </Page>
   );
 }

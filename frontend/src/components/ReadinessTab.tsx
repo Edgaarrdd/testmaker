@@ -48,11 +48,11 @@ export default function ReadinessTab({ exam }: { exam: Exam }) {
 
   return (
     <div className="stack">
-      <div className="card row" style={{ gap: "2rem", alignItems: "flex-start" }}>
+      <div className="card lg row" style={{ gap: "var(--g-2xl)", alignItems: "flex-start" }}>
         <div>
           <div className="muted small">Índice de preparación</div>
           <div className="score-big" style={{ color: idxColor }}>
-            {r.index_scaled ?? "—"}<span style={{ fontSize: "1.2rem", color: "var(--muted)" }}> / {r.max_score}</span>
+            {r.index_scaled ?? "—"}<span className="muted" style={{ fontSize: 22 }}> / {r.max_score}</span>
           </div>
           <div className="muted small">{r.index != null ? `${r.index}% ponderado por el peso de cada dominio` : "Aún no hay suficientes respuestas"}</div>
         </div>
@@ -70,7 +70,7 @@ export default function ReadinessTab({ exam }: { exam: Exam }) {
         </div>
       </div>
 
-      <div className="card" style={{ padding: 0 }}>
+      <div className="card flat">
         <table>
           <thead><tr><th>Dominio</th><th>Peso</th><th style={{ width: "35%" }}>Aciertos recientes</th><th>Nivel</th><th>Vistas</th></tr></thead>
           <tbody>

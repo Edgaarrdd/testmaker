@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api, MODE_LABEL, type QuizDetail } from "../api";
 import ExamRunner from "../components/ExamRunner";
+import TopBar, { Icon, Page } from "../components/TopBar";
 
 const KEYS = "ABCDEFGHIJ";
 
@@ -125,95 +126,114 @@ export default function QuizPage() {
     setNoteOpen(false);
   };
 
-  if (error) return <div className="alert">{error}</div>;
-  if (!quiz || !item) return <p className="muted">Cargando…</p>;
+  if (error) return <Page><div className="alert">{error}</div></Page>;
+  if (!quiz || !item) return <Page><p className="muted">Cargando…</p></Page>;
   if (quiz.mode === "exam") return <ExamRunner initial={quiz} />;
 
   const allDone = quiz.items.every((it) => !it.question || it.answer);
   const pct = (quiz.answered / quiz.total) * 100;
 
+  const bar = (
+    <TopBar
+      back={{ to: `/exams/${quiz.exam_id}`, label: "Pausar y salir" }}
+      center={<>
+        <span className="badge code">{quiz.exam_code}</span>
+        <span className="hide-sm" style={{ fontWeight: 600 }}>{MODE_LABEL[quiz.mode] ?? quiz.mode}</span>
+      </>}
+      right={<span className="mono-sm muted" title="Correctas / respondidas">{quiz.correct_count}/{quiz.answered} correctas</span>}
+      progress={pct}
+    />
+  );
+
   return (
-    <div className="quiz-wrap stack">
-      <div className="row spread small">
-        <Link to={`/exams/${quiz.exam_id}`}>⏸ Pausar y salir</Link>
-        <span className="muted">
-          {quiz.exam_code} · {MODE_LABEL[quiz.mode] ?? quiz.mode} · Pregunta {idx + 1} de {quiz.total} · {quiz.correct_count}/{quiz.answered} correctas
-        </span>
-      </div>
-      <div className="progress"><div style={{ width: `${pct}%` }} /></div>
-
-      {!question ? (
-        <div className="card muted">Esta pregunta fue eliminada. <button className="link" onClick={goNext}>Siguiente</button></div>
-      ) : (
-        <div className="card stack">
-          <div className="row spread">
-            <span className="muted small">{question.topic_name ?? "Sin tópico"}</span>
-            <div className="row" style={{ gap: ".4rem" }}>
-              <button className="link" onClick={() => setNoteOpen(!noteOpen)} title="Notas">📝{question.notes ? " nota" : ""}</button>
-              <button className="link" onClick={toggleFlag} title="Marcar para revisar" style={{ opacity: question.flagged ? 1 : 0.3 }}>🚩</button>
-            </div>
-          </div>
-          <div className="stem">{question.stem}</div>
-          {question.qtype === "multiple" && (
-            <div className="badge">Elige {question.select_count}</div>
-          )}
-          <div>
-            {question.options.map((o, i) => {
-              let cls = "opt";
-              if (answer) {
-                if (answer.correct_option_ids.includes(o.id)) cls += " correct";
-                else if (answer.selected_option_ids.includes(o.id)) cls += " wrong";
-              } else if (selected.has(o.id)) cls += " selected";
-              return (
-                <button key={o.id} className={cls} disabled={!!answer} onClick={() => choose(o.id)}>
-                  <span className="key">{KEYS[i]}</span>
-                  <span>{o.text}</span>
+    <Page bar={bar}>
+      <div className="quiz-wrap stack">
+        {!question ? (
+          <div className="card muted">Esta pregunta fue eliminada. <button className="link" onClick={goNext}>Siguiente</button></div>
+        ) : (
+          <section aria-labelledby="question-title" className="card lg qcard">
+            <div className="qcard-head">
+              <div className="row tight">
+                <span className="mono text-primary">Pregunta {idx + 1} de {quiz.total}</span>
+                <span className="small muted">· {question.topic_name ?? "Sin tópico"}</span>
+              </div>
+              <div className="row tight">
+                <button type="button" className={`sm ${noteOpen ? "toggle" : ""}`} aria-pressed={noteOpen} onClick={() => setNoteOpen(!noteOpen)}>
+                  <Icon name="edit_note" />{question.notes ? "Ver nota" : "Nota"}
                 </button>
-              );
-            })}
-          </div>
-
-          {noteOpen && (
-            <div className="stack">
-              <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Tu nota sobre esta pregunta…" />
-              <div className="row"><button onClick={saveNote}>Guardar nota</button><button onClick={() => setNoteOpen(false)}>Cerrar</button></div>
+                <button type="button" className="toggle sm" aria-pressed={question.flagged} onClick={toggleFlag}>
+                  <Icon name="flag" />{question.flagged ? "Marcada" : "Marcar"}
+                </button>
+              </div>
             </div>
-          )}
 
-          {answer ? (
-            <div className={`feedback ${answer.is_correct ? "" : "bad"}`}>
-              <b>{answer.is_correct ? (answer.unsure ? "✓ Correcto (marcaste que no estabas seguro)" : "✓ Correcto") : "✕ Incorrecto"}</b>
-              {answer.explanation && <div className="pre" style={{ marginTop: ".4rem" }}>{answer.explanation}</div>}
+            <div className="stack" style={{ gap: "var(--g-sm)" }}>
+              <h1 id="question-title" className="stem" style={{ margin: 0 }}>{question.stem}</h1>
+              {question.qtype === "multiple" && <div><span className="badge">Elige {question.select_count}</span></div>}
             </div>
-          ) : (
-            <label className="row small" style={{ gap: ".4rem" }}>
-              <input type="checkbox" checked={unsure} onChange={(e) => setUnsure(e.target.checked)} />
-              No estoy seguro
-            </label>
-          )}
 
-          <div className="row spread">
-            <div className="row">
-              <button disabled={idx === 0} onClick={() => goTo(idx - 1)}>← Anterior</button>
-              {!answer && <button disabled={idx >= quiz.total - 1} onClick={() => goTo(idx + 1)}>Saltar →</button>}
+            <div role={question.qtype === "multiple" ? "group" : "radiogroup"} aria-label="Opciones de respuesta" className="options">
+              {question.options.map((o, i) => {
+                let cls = "opt";
+                if (answer) {
+                  if (answer.correct_option_ids.includes(o.id)) cls += " correct";
+                  else if (answer.selected_option_ids.includes(o.id)) cls += " wrong";
+                } else if (selected.has(o.id)) cls += " selected";
+                return (
+                  <button key={o.id} type="button" className={cls} disabled={!!answer} onClick={() => choose(o.id)}
+                    role={question.qtype === "multiple" ? "checkbox" : "radio"} aria-checked={answer ? answer.selected_option_ids.includes(o.id) : selected.has(o.id)}>
+                    <span className="key">{KEYS[i]}</span>
+                    <span className="opt-text">{o.text}</span>
+                  </button>
+                );
+              })}
             </div>
-            {answer ? (
-              <button className="primary" onClick={goNext}>{allDone ? "Ver resultados" : "Siguiente"} <span className="kbd">Enter</span></button>
-            ) : (
-              <button className="primary" disabled={selected.size === 0} onClick={submit}>Responder <span className="kbd">Enter</span></button>
+
+            {noteOpen && (
+              <div className="stack enter" style={{ gap: "var(--g-sm)" }}>
+                <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Tu nota sobre esta pregunta…" />
+                <div className="row tight"><button className="sm primary" onClick={saveNote}>Guardar nota</button><button className="sm" onClick={() => setNoteOpen(false)}>Cerrar</button></div>
+              </div>
             )}
-          </div>
-        </div>
-      )}
 
-      <div className="row spread small muted">
-        <span>Atajos: A–{KEYS[Math.max(0, (question?.options.length ?? 1) - 1)]} o 1–9 para elegir, Enter para responder/seguir.</span>
-        {!allDone && quiz.answered > 0 && (
-          <button className="link" onClick={() => { if (confirm("¿Terminar ahora? Solo cuentan las preguntas respondidas.")) finish(); }}>
-            Terminar ahora
-          </button>
+            {answer ? (
+              <div className={`feedback enter ${answer.is_correct ? "" : "bad"}`} role="status">
+                <b className="row tight" style={{ display: "inline-flex" }}>
+                  <Icon name={answer.is_correct ? "check_circle" : "cancel"} />
+                  {answer.is_correct ? (answer.unsure ? "Correcto (marcaste que no estabas seguro)" : "Correcto") : "Incorrecto"}
+                </b>
+                {answer.explanation && <div className="pre" style={{ marginTop: "var(--g-sm)" }}>{answer.explanation}</div>}
+              </div>
+            ) : (
+              <label className="check small">
+                <input type="checkbox" checked={unsure} onChange={(e) => setUnsure(e.target.checked)} />
+                No estoy seguro
+              </label>
+            )}
+
+            <footer className="qcard-foot">
+              <div className="row tight">
+                <button disabled={idx === 0} onClick={() => goTo(idx - 1)}><Icon name="chevron_left" />Anterior</button>
+                {!answer && <button disabled={idx >= quiz.total - 1} onClick={() => goTo(idx + 1)}>Saltar</button>}
+              </div>
+              {answer ? (
+                <button className="primary wide" onClick={goNext}>{allDone ? "Ver resultados" : "Siguiente pregunta"} <span className="kbd">Enter</span></button>
+              ) : (
+                <button className="primary wide" disabled={selected.size === 0} onClick={submit}>Responder <span className="kbd">Enter</span></button>
+              )}
+            </footer>
+          </section>
         )}
+
+        <div className="row spread small muted">
+          <span>Atajos: A–{KEYS[Math.max(0, (question?.options.length ?? 1) - 1)]} o 1–9 para elegir, Enter para responder/seguir.</span>
+          {!allDone && quiz.answered > 0 && (
+            <button className="link" onClick={() => { if (confirm("¿Terminar ahora? Solo cuentan las preguntas respondidas.")) finish(); }}>
+              Terminar ahora
+            </button>
+          )}
+        </div>
       </div>
-    </div>
+    </Page>
   );
 }

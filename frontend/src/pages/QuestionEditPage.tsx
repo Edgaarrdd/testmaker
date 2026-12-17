@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import TopBar, { Icon, Page } from "../components/TopBar";
 import { api, QTYPE_LABEL, topicTree, type OptionIn, type QType, type QuestionIn, type Topic } from "../api";
 
 const EMPTY: QuestionIn = {
@@ -60,11 +61,12 @@ export default function QuestionEditPage() {
     }
   };
 
-  if (!loaded) return error ? <div className="alert">{error}</div> : <p className="muted">Cargando…</p>;
+  const bar = <TopBar back={examId ? { to: `/exams/${examId}?tab=questions`, label: "Volver a Preguntas" } : undefined} />;
+  if (!loaded) return <Page bar={bar}>{error ? <div className="alert">{error}</div> : <p className="muted">Cargando…</p>}</Page>;
 
   return (
+    <Page bar={bar}>
     <form className="stack" onSubmit={save}>
-      <div className="small"><Link to={`/exams/${examId}?tab=questions`}>← Preguntas</Link></div>
       <h1>{questionId ? "Editar pregunta" : "Nueva pregunta"}</h1>
       {error && <div className="alert">{error}</div>}
       <div className="card stack">
@@ -105,12 +107,13 @@ export default function QuestionEditPage() {
               <input style={{ flex: 1 }} value={o.text} disabled={d.qtype === "true_false"}
                 placeholder={`Alternativa ${String.fromCharCode(65 + i)}`} onChange={(e) => setOpt(i, { text: e.target.value })} />
               {d.qtype !== "true_false" && d.options.length > 2 && (
-                <button type="button" onClick={() => setD({ ...d, options: d.options.filter((_, j) => j !== i) })}>✕</button>
+                <button type="button" className="danger icon-btn" title="Quitar alternativa" aria-label="Quitar alternativa"
+                  onClick={() => setD({ ...d, options: d.options.filter((_, j) => j !== i) })}><Icon name="close" /></button>
               )}
             </div>
           ))}
           {d.qtype !== "true_false" && d.options.length < 10 && (
-            <button type="button" onClick={() => setD({ ...d, options: [...d.options, { text: "", is_correct: false }] })}>+ Alternativa</button>
+            <button type="button" className="sm" onClick={() => setD({ ...d, options: [...d.options, { text: "", is_correct: false }] })}><Icon name="add" />Alternativa</button>
           )}
         </div>
         <label className="field">Explicación
@@ -128,5 +131,6 @@ export default function QuestionEditPage() {
         <button type="button" onClick={() => navigate(-1)}>Cancelar</button>
       </div>
     </form>
+    </Page>
   );
 }

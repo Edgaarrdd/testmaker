@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "./TopBar";
 import { api, topicTree, type Exam, type Topic, type TopicIn } from "../api";
 
 const numOrNull = (v: string) => (v === "" ? null : Number(v));
@@ -66,7 +67,7 @@ export default function TopicsTab({ exam, topics, onChange }: { exam: Exam; topi
       <p className="muted small" style={{ margin: 0 }}>
         Los dominios y áreas del temario oficial (<i>skills measured</i>). Desactiva los que salgan del temario en vez de borrarlos para conservar el historial.
       </p>
-      <div className="card" style={{ padding: 0 }}>
+      <div className="card flat">
         <table>
           <thead><tr><th>Tópico</th><th>Peso</th><th>Preguntas</th><th></th></tr></thead>
           <tbody>
@@ -86,8 +87,8 @@ export default function TopicsTab({ exam, topics, onChange }: { exam: Exam; topi
                   <td className="small">{topic.question_count || ""}</td>
                   <td>
                     <div className="row" style={{ gap: ".4rem", flexWrap: "nowrap" }}>
-                      <button onClick={() => setEditing(topic.id)}>Editar</button>
-                      <button className="danger" onClick={() => remove(topic)}>✕</button>
+                      <button className="sm" onClick={() => setEditing(topic.id)}>Editar</button>
+                      <button className="danger sm icon-btn" title="Eliminar" aria-label="Eliminar tópico" onClick={() => remove(topic)}><Icon name="close" /></button>
                     </div>
                   </td>
                 </tr>
@@ -102,7 +103,7 @@ export default function TopicsTab({ exam, topics, onChange }: { exam: Exam; topi
             onSave={async (d) => { await api.createTopic(exam.id, d); setAdding(false); onChange(); }} />
         </div>
       ) : (
-        <div><button className="primary" onClick={() => setAdding(true)}>+ Agregar tópico</button></div>
+        <div><button className="primary" onClick={() => setAdding(true)}><Icon name="add" />Agregar tópico</button></div>
       )}
     </div>
   );

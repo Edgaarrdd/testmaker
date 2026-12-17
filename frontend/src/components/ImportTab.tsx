@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "./TopBar";
 import { api, QTYPE_LABEL, topicTree, type Exam, type ImportPreview, type Topic } from "../api";
 
 export default function ImportTab({ exam, topics, onDone }: { exam: Exam; topics: Topic[]; onDone: () => void }) {
@@ -7,6 +8,7 @@ export default function ImportTab({ exam, topics, onDone }: { exam: Exam; topics
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
+  const [over, setOver] = useState(false);
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
@@ -58,23 +60,40 @@ export default function ImportTab({ exam, topics, onDone }: { exam: Exam; topics
 
   return (
     <div className="stack">
-      <div className="card stack">
-        <h2>Importar preguntas</h2>
-        <p className="muted small" style={{ margin: 0 }}>
-          Formatos aceptados ahora: <b>Markdown/TXT</b>, <b>CSV</b> (separado por coma o punto y coma) y <b>JSON</b>.
-          Word y PDF se agregan en la fase 2. Descarga una plantilla para ver el formato:
-        </p>
-        <div className="row small">
+      <section className="card stack">
+        <div>
+          <h2 style={{ margin: 0 }}>Importar preguntas al banco</h2>
+          <p className="muted" style={{ margin: "var(--g-xs) 0 0" }}>
+            Sube el cuestionario generado con el plugin de MS Learn o con una plantilla. CSV puede ir separado por coma o punto y coma.
+            Word y PDF se agregan en la fase 2.
+          </p>
+        </div>
+        <div className="row tight">
+          <span className="badge mono-sm">Markdown (.md)</span>
+          <span className="badge gray mono-sm">Texto (.txt)</span>
+          <span className="badge gray mono-sm">CSV (.csv)</span>
+          <span className="badge gray mono-sm">JSON (.json)</span>
+        </div>
+        <label className={`dropzone ${over ? "over" : ""}`}
+          onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => { e.preventDefault(); setOver(false); if (!busy) upload(e.dataTransfer.files?.[0]); }}>
+          <Icon name="upload_file" />
+          <span style={{ fontWeight: 600 }}>{busy ? "Procesando…" : "Arrastra tu archivo aquí o selecciónalo desde tu equipo"}</span>
+          <span className="small muted">Detectamos enunciado, alternativas, respuesta correcta y tópico. Las duplicadas se omiten.</span>
+          <span className="btn" style={{ marginTop: "var(--g-sm)" }}>Elegir archivo</span>
+          <input type="file" accept=".md,.markdown,.txt,.csv,.json" disabled={busy}
+            onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+        <div className="row small divider-top">
+          <span className="muted">Plantillas:</span>
           <a href="/api/templates/md">plantilla.md</a>
           <a href="/api/templates/csv">plantilla.csv</a>
           <a href="/api/templates/json">plantilla.json</a>
         </div>
-        <input type="file" accept=".md,.markdown,.txt,.csv,.json" disabled={busy}
-          onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
-        {busy && <span className="muted small">Procesando…</span>}
         {error && <div className="alert">{error}</div>}
         {result && <div className="alert ok">{result}</div>}
-      </div>
+      </section>
 
       {preview && (
         <div className="stack">
@@ -119,13 +138,13 @@ export default function ImportTab({ exam, topics, onDone }: { exam: Exam; topics
                 <ul className="small" style={{ margin: ".5rem 0 0", paddingLeft: "2.6rem" }}>
                   {q.options.map((o, i) => (
                     <li key={i} style={{ color: o.is_correct ? "var(--ok)" : undefined, fontWeight: o.is_correct ? 600 : 400 }}>
-                      {o.text} {o.is_correct && "✓"}
+                      {o.text} {o.is_correct && <Icon name="check" />}
                     </li>
                   ))}
                 </ul>
                 {[...q.errors.map((m) => ["bad", m]), ...q.warnings.map((m) => ["warn", m])].map(([kind, m]) => (
                   <div key={m} className={`small`} style={{ color: kind === "bad" ? "var(--bad)" : "var(--warn)", marginTop: ".3rem", paddingLeft: "1.8rem" }}>
-                    {kind === "bad" ? "✕" : "⚠"} {m}
+                    <Icon name={kind === "bad" ? "error" : "warning"} /> {m}
                   </div>
                 ))}
               </div>

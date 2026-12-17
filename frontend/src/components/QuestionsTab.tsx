@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Icon } from "./TopBar";
 import { api, QTYPE_LABEL, topicTree, type Exam, type Question, type Topic } from "../api";
 
 export default function QuestionsTab({ exam, topics, onChange }: {
@@ -49,16 +50,16 @@ export default function QuestionsTab({ exam, topics, onChange }: {
           </select>
           <input placeholder="Buscar…" value={search} onChange={(e) => setSearch(e.target.value)} />
           <label className="row small" style={{ gap: ".3rem" }}>
-            <input type="checkbox" checked={flagged} onChange={(e) => setFlagged(e.target.checked)} /> Solo 🚩
+            <input type="checkbox" checked={flagged} onChange={(e) => setFlagged(e.target.checked)} /> Solo marcadas <Icon name="flag" className="text-secondary" />
           </label>
         </div>
-        <Link to={`/exams/${exam.id}/questions/new`}><button className="primary">+ Nueva pregunta</button></Link>
+        <Link to={`/exams/${exam.id}/questions/new`} className="btn primary"><Icon name="add" />Nueva pregunta</Link>
       </div>
 
       {items === null ? <p className="muted">Cargando…</p> : items.length === 0 ? (
         <div className="card muted">No hay preguntas con esos filtros.</div>
       ) : (
-        <div className="card" style={{ padding: 0 }}>
+        <div className="card flat">
           <table>
             <thead>
               <tr><th style={{ width: 40 }}></th><th>Pregunta</th><th>Tópico</th><th>Aciertos</th><th></th></tr>
@@ -67,8 +68,8 @@ export default function QuestionsTab({ exam, topics, onChange }: {
               {items.map((q) => (
                 <tr key={q.id}>
                   <td>
-                    <button className="link" title={q.flagged ? "Quitar marca" : "Marcar para revisar"} onClick={() => toggleFlag(q)}
-                      style={{ opacity: q.flagged ? 1 : 0.25 }}>🚩</button>
+                    <button className="link" title={q.flagged ? "Quitar marca" : "Marcar para revisar"} aria-pressed={q.flagged} onClick={() => toggleFlag(q)}
+                      style={{ color: q.flagged ? "var(--secondary)" : "var(--outline)" }}><Icon name="flag" /></button>
                   </td>
                   <td>
                     <button className="link" style={{ color: "inherit", textAlign: "left" }} onClick={() => setOpen(open === q.id ? null : q.id)}>
@@ -77,19 +78,19 @@ export default function QuestionsTab({ exam, topics, onChange }: {
                     <div className="row small" style={{ gap: ".35rem", marginTop: ".2rem" }}>
                       <span className="badge gray">{QTYPE_LABEL[q.qtype]}</span>
                       {q.status === "draft" && <span className="badge warn">Borrador</span>}
-                      {q.notes && <span className="badge">📝 nota</span>}
+                      {q.notes && <span className="badge"><Icon name="edit_note" />nota</span>}
                     </div>
                     {open === q.id && (
                       <div className="stack small" style={{ marginTop: ".6rem" }}>
                         <ul style={{ margin: 0, paddingLeft: "1.2rem" }}>
                           {q.options.map((o) => (
                             <li key={o.id} style={{ color: o.is_correct ? "var(--ok)" : undefined, fontWeight: o.is_correct ? 600 : 400 }}>
-                              {o.text} {o.is_correct && "✓"}
+                              {o.text} {o.is_correct && <Icon name="check" />}
                             </li>
                           ))}
                         </ul>
                         {q.explanation && <div className="pre muted">{q.explanation}</div>}
-                        {q.notes && <div className="pre">📝 {q.notes}</div>}
+                        {q.notes && <div className="pre">Nota: {q.notes}</div>}
                       </div>
                     )}
                   </td>
@@ -97,8 +98,8 @@ export default function QuestionsTab({ exam, topics, onChange }: {
                   <td className="small">{q.attempts ? `${q.correct}/${q.attempts}` : <span className="muted">—</span>}</td>
                   <td>
                     <div className="row" style={{ gap: ".4rem", flexWrap: "nowrap" }}>
-                      <Link to={`/questions/${q.id}/edit`}><button>Editar</button></Link>
-                      <button className="danger" onClick={() => remove(q)}>✕</button>
+                      <Link to={`/questions/${q.id}/edit`} className="btn sm">Editar</Link>
+                      <button className="danger sm icon-btn" title="Eliminar" aria-label="Eliminar pregunta" onClick={() => remove(q)}><Icon name="close" /></button>
                     </div>
                   </td>
                 </tr>
