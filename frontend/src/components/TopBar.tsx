@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import ThemeToggle from "./ThemeToggle";
 
 export function Icon({ name, className = "" }: { name: string; className?: string }) {
   return <span className={`icon ${className}`} aria-hidden="true">{name}</span>;
@@ -31,7 +32,10 @@ export default function TopBar({ back, center, right, progress }: {
           </div>
         )}
         {center && <div className="row tight">{center}</div>}
-        {right && <div className="row tight">{right}</div>}
+        <div className="row tight">
+          {right}
+          <ThemeToggle />
+        </div>
       </div>
       {progress != null && (
         <div className="topbar-progress"><div style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} /></div>
