@@ -1,6 +1,6 @@
 // Cliente de la API de TestMaker.
 
-export type QType = "single" | "multiple" | "true_false";
+export type QType = "single" | "multiple" | "true_false" | "yes_no";
 
 export interface Exam {
   id: number;
@@ -44,7 +44,7 @@ export interface Topic {
 }
 export type TopicIn = Pick<Topic, "name" | "parent_id" | "weight_min" | "weight_max" | "position" | "active">;
 
-export interface OptionIn { text: string; is_correct: boolean; fixed_position?: boolean }
+export interface OptionIn { text: string; is_correct: boolean; fixed_position?: boolean; explanation?: string | null }
 export interface Option extends OptionIn { id: number; position: number }
 
 export interface Question {
@@ -111,8 +111,10 @@ export interface AnswerFeedback {
   is_correct: boolean;
   unsure: boolean;
   selected_option_ids: number[];
+  no_option_ids: number[]; // solo Sí/No: afirmaciones respondidas "No"
   correct_option_ids: number[];
   explanation: string | null;
+  option_notes: Record<number, string>;
 }
 
 export interface QuizItem {
@@ -129,7 +131,7 @@ export interface QuizItem {
     options: { id: number; text: string }[];
   } | null;
   answer: AnswerFeedback | null;
-  solution: { correct_option_ids: number[]; explanation: string | null } | null;
+  solution: { correct_option_ids: number[]; explanation: string | null; option_notes: Record<number, string> } | null;
 }
 
 export interface QuizSession {
@@ -274,7 +276,7 @@ export const api = {
   },
   quizzes: (examId: number) => request<QuizSession[]>("GET", `/quizzes?exam_id=${examId}`),
   quiz: (id: number) => request<QuizDetail>("GET", `/quizzes/${id}`),
-  answer: (id: number, d: { question_id: number; selected_option_ids: number[]; unsure: boolean; time_ms: number }) =>
+  answer: (id: number, d: { question_id: number; selected_option_ids: number[]; no_option_ids?: number[]; unsure: boolean; time_ms: number }) =>
     request<AnswerFeedback>("POST", `/quizzes/${id}/answers`, d),
   finishQuiz: (id: number) => request<QuizSummary>("POST", `/quizzes/${id}/finish`),
   summary: (id: number) => request<QuizSummary>("GET", `/quizzes/${id}/summary`),
@@ -285,6 +287,7 @@ export const QTYPE_LABEL: Record<QType, string> = {
   single: "Una correcta",
   multiple: "Varias correctas",
   true_false: "Verdadero/Falso",
+  yes_no: "Sí/No por afirmación",
 };
 
 /** Ordena los tópicos como árbol (padre seguido de sus hijos) con su profundidad. */

@@ -7,6 +7,13 @@ import ExamPage from "./pages/ExamPage";
 import QuestionEditPage from "./pages/QuestionEditPage";
 import QuizPage from "./pages/QuizPage";
 import ResultPage from "./pages/ResultPage";
+// Fuentes e íconos incluidos en la app: se ve igual sin conexión a internet.
+import "@fontsource-variable/dm-sans/opsz.css";
+import "@fontsource-variable/dm-sans/opsz-italic.css";
+import "@fontsource-variable/faustina/index.css";
+import "@fontsource/dm-mono/400.css";
+import "@fontsource/dm-mono/500.css";
+import "@material-symbols/font-400/outlined.css";
 import "./styles.css";
 
 function App() {

@@ -44,13 +44,13 @@ docker compose up -d --build    # actualizar después de cambios en el código
 
 ## Simulacro de examen
 
-En **Estudiar → Simulacro de examen** eliges cantidad de preguntas y minutos (por defecto 40 y 45; puedes guardar otros valores en **Editar** del examen):
+En **Estudiar → Simulacro de examen** eliges cantidad de preguntas y minutos (por defecto 37 y 45; puedes guardar otros valores en **Editar** del examen):
 
 - Las preguntas salen de **todos los dominios, repartidas según su peso oficial** (p. ej. AZ-900: 27,5 % / 37,5 % / 32,5 %), aunque tu banco tenga más de un dominio que de otro.
 - **Temporizador**: si se acaba el tiempo, el simulacro se entrega solo (también si cerraste la pestaña).
 - **Sin feedback** hasta entregar. Puedes cambiar respuestas, saltar con el navegador de números y **marcar para revisar**.
 - Al entregar: **puntaje estimado** sobre 1000 (proporcional; el examen real usa su propia escala), aprobado/no aprobado, resultado por dominio y repaso de errores y preguntas sin responder.
-- **Puntaje parcial** como en Microsoft: en las preguntas de "elige N" cada alternativa correcta suma un punto (no se pueden marcar más de las pedidas). No hay castigo por adivinar: responde todas.
+- **Puntaje parcial** como en Microsoft: en las preguntas de "elige N" cada alternativa correcta suma un punto (no se pueden marcar más de las pedidas) y en las **Sí/No**, cada afirmación. No hay castigo por adivinar: responde todas.
 - Las respuestas alimentan el repaso adaptativo. Una pregunta marcada para revisar cuenta como "no estaba seguro".
 
 ## Registrar el resultado real del examen
@@ -90,6 +90,20 @@ Descarga las plantillas desde la pestaña **Importar** o mira `backend/app/templ
 | **Markdown / TXT** | Cada pregunta empieza con `## `; alternativas `- [ ]` / `- [x]`; claves `Tema:`, `Tipo:`, `Explicación:`, `Referencia:` |
 | **CSV** | Columnas `tema;tipo;enunciado;a;b;c;d;correcta;explicacion` (`,` o `;`, UTF-8 o ANSI de Excel). `correcta` = `B` o `A,C`; para V/F, `V` o `F` |
 | **JSON** | `{"questions": [{"topic", "type", "stem", "options": [{"text", "correct"}], "explanation"}]}` |
+
+**Preguntas Sí/No** (tipo `si_no`): cada alternativa es una afirmación y vale un punto. Ejemplo completo en `ejemplos/SC-900-preguntas-si-no.md`.
+
+```markdown
+## Pregunta 1
+Tema: Describe security and compliance concepts
+Tipo: si_no
+Para cada afirmación, selecciona Sí si es verdadera o No si es falsa.
+- [Sí] El cifrado simétrico usa la misma clave para cifrar y descifrar.
+  > Motivo opcional: se muestra al corregir.
+- [No] Un hash se puede descifrar con la clave correcta.
+```
+
+En CSV, `correcta` lleva las respuestas en orden (`Sí,No,Sí`); en JSON, `"correct": true/false` en cada afirmación. En práctica y repaso la pregunta cuenta como acertada solo si aciertas todas las afirmaciones.
 
 `Tema` se compara con los tópicos del examen sin importar mayúsculas ni tildes. Word y PDF llegan en la fase 2.
 

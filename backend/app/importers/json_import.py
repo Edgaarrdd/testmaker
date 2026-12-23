@@ -12,12 +12,13 @@
 
 También acepta una lista en la raíz, claves en español (tema, enunciado,
 alternativas, correcta, explicacion) y opciones como lista de textos más
-"answer": "B" / ["A", "C"].
+"answer": "B" / ["A", "C"]. Con "type": "yes_no" las opciones son afirmaciones y
+"answer" es ["Sí", "No", "Sí"] (o "correct": true/false en cada una).
 """
 import json
 
 from ..schemas import OptionIn, ParsedQuestion
-from .common import finalize, make_true_false, normalize_qtype, parse_letters
+from .common import finalize, make_true_false, normalize_qtype, parse_letters, yes_no_options
 
 KEYS = {
     "topic": ("topic", "tema", "topico", "tópico"),
@@ -68,13 +69,18 @@ def parse_json(text: str) -> tuple[list[ParsedQuestion], list[str]]:
         opts = _get(raw, "options") or []
         answer = _get(raw, "answer")
         if isinstance(answer, list):
-            answer = ",".join(str(a) for a in answer)
+            answer = ",".join(("Sí" if a else "No") if isinstance(a, bool) else str(a)
+                              for a in answer)
         answer = str(answer) if answer is not None else ""
 
         if not opts and answer:
             tf = make_true_false(answer)
             if tf:
                 pq.options, declared = tf, "true_false"
+        elif declared == "yes_no" and opts and all(isinstance(o, str) for o in opts):
+            pq.options, problem = yes_no_options(opts, answer)
+            if problem:
+                pq.errors.append(problem)
         elif opts and all(isinstance(o, str) for o in opts):
             correct = set(parse_letters(answer))
             pq.options = [OptionIn(text=o, is_correct=j in correct) for j, o in enumerate(opts)]
@@ -84,6 +90,7 @@ def parse_json(text: str) -> tuple[list[ParsedQuestion], list[str]]:
                     pq.options.append(OptionIn(
                         text=str(o.get("text") or o.get("texto") or ""),
                         is_correct=bool(o.get("correct", o.get("correcta", False))),
+                        explanation=o.get("explanation") or o.get("explicacion") or None,
                     ))
         questions.append(finalize(pq, declared))
     return questions, []

@@ -83,7 +83,7 @@ class Question(Base):
     topic_id: Mapped[int | None] = mapped_column(
         ForeignKey("topics.id", ondelete="SET NULL"), index=True
     )
-    qtype: Mapped[str] = mapped_column(String(20), default="single")  # single|multiple|true_false
+    qtype: Mapped[str] = mapped_column(String(20), default="single")  # single|multiple|true_false|yes_no
     stem: Mapped[str] = mapped_column(Text)
     stem_hash: Mapped[str] = mapped_column(String(64), index=True)
     explanation: Mapped[str | None] = mapped_column(Text)
@@ -121,7 +121,9 @@ class Option(Base):
         ForeignKey("questions.id", ondelete="CASCADE"), index=True
     )
     text: Mapped[str] = mapped_column(Text)
+    # En las preguntas Sí/No cada opción es una afirmación: is_correct = "la respuesta es Sí"
     is_correct: Mapped[bool] = mapped_column(Boolean, default=False)
+    explanation: Mapped[str | None] = mapped_column(Text)  # motivo de esta opción o afirmación
     position: Mapped[int] = mapped_column(Integer, default=0)
     fixed_position: Mapped[bool] = mapped_column(Boolean, default=False)
 
@@ -162,6 +164,8 @@ class Answer(Base):
         ForeignKey("questions.id", ondelete="CASCADE"), index=True
     )
     selected_option_ids: Mapped[list] = mapped_column(JSON, default=list)
+    # Solo Sí/No: afirmaciones respondidas "No" (las "Sí" van en selected_option_ids)
+    no_option_ids: Mapped[list | None] = mapped_column(JSON)
     is_correct: Mapped[bool] = mapped_column(Boolean)
     unsure: Mapped[bool] = mapped_column(Boolean, default=False)
     time_ms: Mapped[int | None] = mapped_column(Integer)

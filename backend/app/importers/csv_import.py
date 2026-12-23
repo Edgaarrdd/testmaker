@@ -4,6 +4,8 @@ Columnas (en español o inglés, en cualquier orden):
     tema | tipo | enunciado | a | b | c | d | e | f | correcta | explicacion | idioma | referencia
 
 'correcta' admite letras ('B', 'A,C') o, para Verdadero/Falso, 'V'/'F'.
+Con tipo 'si_no' las columnas a, b, c… son afirmaciones y 'correcta' lleva la respuesta
+de cada una en orden: 'Sí,No,Sí'.
 """
 import csv
 import io
@@ -16,6 +18,7 @@ from .common import (
     normalize_qtype,
     normalize_text,
     parse_letters,
+    yes_no_options,
 )
 
 COLUMN_ALIASES = {
@@ -78,7 +81,11 @@ def parse_csv(text: str) -> tuple[list[ParsedQuestion], list[str]]:
 
         texts = [(row.get(c) or "").strip() for c in option_cols]
         texts = [t for t in texts if t]
-        if not texts:
+        if declared == "yes_no":
+            pq.options, problem = yes_no_options(texts, answer)
+            if problem:
+                pq.errors.append(problem)
+        elif not texts:
             tf = make_true_false(answer)
             if tf:
                 pq.options = tf

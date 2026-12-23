@@ -49,8 +49,8 @@
   --section: 32px;
   --ease: 120ms ease-out;
 
-  --font-display: "Faustina", Georgia, serif;
-  --font-body: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Faustina Variable", Georgia, serif;
+  --font-body: "DM Sans Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "DM Mono", ui-monospace, "Cascadia Mono", monospace;
 
   color-scheme: light;
@@ -397,3 +397,29 @@ th { font-size: 12px; line-height: 16px; color: var(--muted); font-weight: 500; 
 button.theme-toggle { width: 38px; height: 38px; padding: 0; color: var(--muted); }
 button.theme-toggle:hover:not(:disabled) { color: var(--text); }
 button.theme-toggle .icon { font-size: 20px; }
+
+/* Preguntas Sí / No: una fila por afirmación */
+.yn { display: flex; flex-direction: column; gap: var(--g-md); }
+.yn-row {
+  display: flex; align-items: center; gap: var(--g-md); padding: var(--g-md) var(--g-lg);
+  border: 1px solid var(--outline-variant); border-radius: var(--r); background: var(--surface-lowest);
+}
+.yn-row.ok { border-color: var(--primary); background: var(--primary-soft); }
+.yn-row.bad { border-color: var(--error); background: var(--error-container); color: var(--on-error-container); }
+.yn-num { color: var(--muted); }
+.yn-row.bad .yn-num { color: inherit; }
+.yn-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--g-xs); }
+.yn-note .icon { font-size: 16px; }
+.yn-choice { display: inline-flex; flex-shrink: 0; border: 1px solid var(--outline-variant); border-radius: var(--r); overflow: hidden; }
+.yn-choice button { border: none; border-radius: 0; min-width: 52px; }
+.yn-choice button + button { border-left: 1px solid var(--outline-variant); }
+.yn-choice button.on, .yn-choice button.on:hover { background: var(--primary); color: var(--on-primary); }
+.yn-choice button:focus-visible { outline-offset: -3px; }
+.yn-choice button.on:focus-visible { outline-color: var(--on-primary); }
+.yn-choice button:disabled { opacity: 1; cursor: default; }
+.yn-choice button:disabled:not(.on) { color: var(--outline); }
+@media (max-width: 639px) {
+  .yn-row { flex-wrap: wrap; }
+  .yn-text { flex-basis: calc(100% - 32px); }
+  .yn-choice { margin-left: auto; }
+}

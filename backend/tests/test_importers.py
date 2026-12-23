@@ -7,7 +7,7 @@ EXAMPLES = Path(__file__).resolve().parents[2] / "ejemplos"
 
 
 def _check_template_questions(qs):
-    assert len(qs) == 3
+    assert len(qs) == 4
     assert all(not q.errors for q in qs), [q.errors for q in qs]
     assert qs[0].qtype == "single"
     assert [o.is_correct for o in qs[0].options] == [False, True, False]

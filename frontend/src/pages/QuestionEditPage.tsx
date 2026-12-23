@@ -28,7 +28,7 @@ export default function QuestionEditPage() {
         topic_id: q.topic_id, qtype: q.qtype, stem: q.stem, explanation: q.explanation,
         language: q.language, difficulty: q.difficulty, reference: q.reference, status: q.status,
         flagged: q.flagged, notes: q.notes,
-        options: q.options.map((o) => ({ text: o.text, is_correct: o.is_correct, fixed_position: o.fixed_position })),
+        options: q.options.map((o) => ({ text: o.text, is_correct: o.is_correct, fixed_position: o.fixed_position, explanation: o.explanation })),
       });
       setLoaded(true);
     }).catch((e) => setError(e.message));
@@ -38,7 +38,7 @@ export default function QuestionEditPage() {
 
   const setOpt = (i: number, patch: Partial<OptionIn>) => {
     let options = d.options.map((o, j) => (j === i ? { ...o, ...patch } : o));
-    if (patch.is_correct && d.qtype !== "multiple") options = options.map((o, j) => ({ ...o, is_correct: j === i }));
+    if (patch.is_correct && d.qtype !== "multiple" && d.qtype !== "yes_no") options = options.map((o, j) => ({ ...o, is_correct: j === i }));
     setD({ ...d, options });
   };
 
@@ -98,14 +98,25 @@ export default function QuestionEditPage() {
         </label>
         <div>
           <div className="muted small" style={{ marginBottom: ".4rem" }}>
-            Alternativas (marca {d.qtype === "multiple" ? "las correctas" : "la correcta"}; las vacías se ignoran)
+            {d.qtype === "yes_no"
+              ? "Afirmaciones: elige si la respuesta es Sí o No. El motivo es opcional y se muestra al corregir."
+              : `Alternativas (marca ${d.qtype === "multiple" ? "las correctas" : "la correcta"}; las vacías se ignoran)`}
           </div>
           {d.options.map((o, i) => (
             <div key={i} className="row" style={{ marginBottom: ".4rem", flexWrap: "nowrap" }}>
-              <input type={d.qtype === "multiple" ? "checkbox" : "radio"} name="correct" checked={o.is_correct}
-                onChange={(e) => setOpt(i, { is_correct: d.qtype === "multiple" ? e.target.checked : true })} />
+              {d.qtype === "yes_no" ? (
+                <select aria-label={`Respuesta de la afirmación ${i + 1}`} value={o.is_correct ? "si" : "no"}
+                  onChange={(e) => setOpt(i, { is_correct: e.target.value === "si" })}>
+                  <option value="si">Sí</option><option value="no">No</option>
+                </select>
+              ) : <input type={d.qtype === "multiple" ? "checkbox" : "radio"} name="correct" checked={o.is_correct}
+                onChange={(e) => setOpt(i, { is_correct: d.qtype === "multiple" ? e.target.checked : true })} />}
               <input style={{ flex: 1 }} value={o.text} disabled={d.qtype === "true_false"}
-                placeholder={`Alternativa ${String.fromCharCode(65 + i)}`} onChange={(e) => setOpt(i, { text: e.target.value })} />
+                placeholder={d.qtype === "yes_no" ? `Afirmación ${i + 1}` : `Alternativa ${String.fromCharCode(65 + i)}`} onChange={(e) => setOpt(i, { text: e.target.value })} />
+              {d.qtype === "yes_no" && (
+                <input style={{ flex: 1 }} value={o.explanation ?? ""} placeholder="Motivo (opcional)" aria-label={`Motivo de la afirmación ${i + 1}`}
+                  onChange={(e) => setOpt(i, { explanation: e.target.value || null })} />
+              )}
               {d.qtype !== "true_false" && d.options.length > 2 && (
                 <button type="button" className="danger icon-btn" title="Quitar alternativa" aria-label="Quitar alternativa"
                   onClick={() => setD({ ...d, options: d.options.filter((_, j) => j !== i) })}><Icon name="close" /></button>
@@ -113,7 +124,7 @@ export default function QuestionEditPage() {
             </div>
           ))}
           {d.qtype !== "true_false" && d.options.length < 10 && (
-            <button type="button" className="sm" onClick={() => setD({ ...d, options: [...d.options, { text: "", is_correct: false }] })}><Icon name="add" />Alternativa</button>
+            <button type="button" className="sm" onClick={() => setD({ ...d, options: [...d.options, { text: "", is_correct: false }] })}><Icon name="add" />{d.qtype === "yes_no" ? "Afirmación" : "Alternativa"}</button>
           )}
         </div>
         <label className="field">Explicación

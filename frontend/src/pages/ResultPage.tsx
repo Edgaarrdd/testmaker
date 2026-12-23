@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, MODE_LABEL, type QuizDetail, type QuizItem, type QuizSummary } from "../api";
 import TopBar, { Page } from "../components/TopBar";
+import YesNoTable, { toYesNo, yesNoHits } from "../components/YesNoTable";
 
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 const tone = (p: number) => (p >= 80 ? "primary" : p >= 60 ? "secondary" : "error");
@@ -30,10 +31,12 @@ function ReviewCard({ it, failed }: { it: QuizItem; failed: boolean }) {
   const right = q.options.filter((o) => correctIds.includes(o.id)).map((o) => o.text);
   const explanation = it.solution?.explanation ?? it.answer?.explanation;
   const marked = !!it.answer?.unsure;
+  const yesNo = q.qtype === "yes_no";
+  const partial = yesNo && failed ? ` · ${yesNoHits(it)} de ${q.options.length}` : "";
 
   let chip;
   if (!it.answer) chip = <span className="badge warn">Sin responder</span>;
-  else if (!it.answer.is_correct) chip = <span className="badge bad">{marked ? "Marcada · Fallada" : "Fallada"}</span>;
+  else if (!it.answer.is_correct) chip = <span className="badge bad">{marked ? "Marcada · Fallada" : "Fallada"}{partial}</span>;
   else if (marked) chip = <span className="badge warn">Marcada · Correcta</span>;
   else chip = <span className="badge solid">Correcta</span>;
 
@@ -44,7 +47,12 @@ function ReviewCard({ it, failed }: { it: QuizItem; failed: boolean }) {
         {chip}
       </div>
       <h3 className="review-q" style={{ marginTop: "var(--g-md)" }}>{q.stem}</h3>
-      {failed ? (
+      {yesNo ? (
+        <div style={{ marginTop: "var(--g-md)" }}>
+          <YesNoTable options={q.options} value={toYesNo(it.answer)} correctIds={correctIds}
+            notes={it.solution?.option_notes ?? it.answer?.option_notes} />
+        </div>
+      ) : failed ? (
         <div className="grid-2" style={{ gap: "var(--g-md)", marginTop: "var(--g-md)" }}>
           <div className="answer-box bad">
             <span className="label">Tu respuesta</span>
@@ -138,7 +146,7 @@ export default function ResultPage() {
                   {wrong.length > 0 && <> · {wrong.length} {wrong.length === 1 ? "pregunta pasa" : "preguntas pasan"} a tu cola de repaso adaptativo.</>}
                 </p>
                 <p className="small muted" style={{ margin: "var(--g-xs) 0 0", maxWidth: 560 }}>
-                  {summary.points_possible != null && summary.points_possible > summary.total && "En las de \u201celige N\u201d cada alternativa correcta suma un punto. "}
+                  {summary.points_possible != null && summary.points_possible > summary.total && "En las de \u201celige N\u201d cada alternativa correcta suma un punto, y en las Sí/No, cada afirmación. "}
                   Estimación proporcional: el examen real usa una escala propia del proveedor.
                 </p>
               </>
@@ -182,7 +190,7 @@ export default function ResultPage() {
                     <span className={`mono text-${tone(t.percent)}`}>{Math.round(t.percent)}%</span>
                   </div>
                   <div className="bar"><div style={{ width: `${t.percent}%`, background: `var(--${tone(t.percent)})` }} /></div>
-                  <span className="small muted num">{fmt(t.correct)} de {fmt(t.total)} correctas</span>
+                  <span className="small muted num">{fmt(t.correct)} de {fmt(t.total)} {isExam ? "puntos" : "correctas"}</span>
                 </div>
               ))}
             </div>

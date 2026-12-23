@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from .. import schemas
 from ..config import MAX_UPLOAD_MB
 from ..db import get_db
-from ..importers.common import sha256_bytes, stem_hash
+from ..importers.common import question_hash, sha256_bytes
 from ..importers.registry import UnsupportedFormat, parse_file
 from ..models import Question, SourceDocument
 from ..services.topics import exam_topics, match_topic
@@ -52,7 +52,8 @@ async def preview_import(exam_id: int, file: UploadFile = File(...),
                 pq.topic_id = t.id
             else:
                 pq.warnings.append(f"No se encontró el tópico '{pq.topic_name}'; elige uno.")
-        h = stem_hash(pq.stem) if pq.stem else None
+        h = (question_hash(pq.qtype, pq.stem, [o.text for o in pq.options])
+             if pq.stem else None)
         if h and (h in existing or h in seen_in_file):
             pq.duplicate = True
         if h:
@@ -77,7 +78,7 @@ def commit_import(exam_id: int, data: schemas.ImportCommit, db: Session = Depend
     existing = set(db.scalars(select(Question.stem_hash).where(Question.exam_id == exam_id)))
     created = skipped = 0
     for qin in data.questions:
-        h = stem_hash(qin.stem)
+        h = question_hash(qin.qtype, qin.stem, [o.text for o in qin.options])
         if data.skip_duplicates and h in existing:
             skipped += 1
             continue

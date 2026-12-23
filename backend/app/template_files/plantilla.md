@@ -3,7 +3,9 @@
 # Reglas:
 # - Cada pregunta empieza con una línea que comienza con "## ".
 # - Alternativas: "- [ ]" incorrecta, "- [x]" correcta (varias [x] = selección múltiple).
-# - Claves opcionales: Tema, Tipo (single, multiple, vf), Idioma, Dificultad (1-5),
+# - Preguntas Sí/No: cada alternativa es una afirmación que empieza con "- [Sí]" o "- [No]".
+#   Debajo puedes agregar una línea "> motivo" que se muestra al corregir.
+# - Claves opcionales: Tema, Tipo (single, multiple, vf, si_no), Idioma, Dificultad (1-5),
 #   Referencia, Explicación (puede ocupar varias líneas).
 # - El texto antes de las alternativas es el enunciado (puede tener varias líneas).
 # - "Tema" debe coincidir con un tópico del examen (no importan mayúsculas ni tildes).
@@ -36,3 +38,14 @@ En el modelo de responsabilidad compartida, el cliente siempre es responsable de
 - [x] Verdadero
 - [ ] Falso
 Explicación: Independientemente del modelo (IaaS, PaaS o SaaS), la información y los datos siempre son responsabilidad del cliente.
+
+## Pregunta 4
+Tema: Describe cloud computing
+Tipo: si_no
+Para cada afirmación, selecciona Sí si es verdadera o No si es falsa.
+- [Sí] En la nube pública pagas según lo que consumes.
+  > El modelo de consumo cobra solo por los recursos que usas.
+- [No] La nube privada siempre está alojada en tu propio centro de datos.
+  > También puede alojarla un tercero, si es de uso exclusivo de tu organización.
+- [Sí] Una nube híbrida combina nube pública y privada.
+  > Permite compartir datos y aplicaciones entre ambos entornos.

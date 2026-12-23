@@ -70,11 +70,11 @@ testmaker/
 | **Exam** | id, código (`AZ-900`), nombre, proveedor (Microsoft/AWS), puntaje de aprobación, duración (min), n.º de preguntas del examen real, **versión del temario** (p. ej. "skills measured 20-jul-2026"), **fecha objetivo** para rendirlo |
 | **Topic** | id, exam_id, nombre, peso mínimo y máximo % (Microsoft publica rangos, p. ej. 25–30 %), padre → jerarquía **dominio → área → objetivo**, activo (para temarios que cambian) |
 | **SourceDocument** | id, exam_id, nombre de archivo, tipo (banco / documentación), hash, fecha de carga |
-| **Question** | id, exam_id, topic_id, tipo (`single`, `multiple`, `true_false`, luego `yes_no_series`), enunciado, explicación, n.º de respuestas a elegir ("elige 2"), idioma (es/en), dificultad, origen (importada / plantilla / IA), source_document_id, referencia (página o sección), estado (`borrador` / `aprobada`), **marcada para revisar**, **notas personales** |
-| **Option** | id, question_id, texto, es_correcta, orden |
+| **Question** | id, exam_id, topic_id, tipo (`single`, `multiple`, `true_false`, `yes_no`), enunciado, explicación, n.º de respuestas a elegir ("elige 2"), idioma (es/en), dificultad, origen (importada / plantilla / IA), source_document_id, referencia (página o sección), estado (`borrador` / `aprobada`), **marcada para revisar**, **notas personales** |
+| **Option** | id, question_id, texto, es_correcta (en Sí/No: la respuesta es "Sí"), motivo, orden |
 | **Media** (fase 2) | id, question_id, archivo de imagen extraído del Word/PDF |
 | **QuizSession** | id, exam_id, modo (práctica / simulacro / repaso), estado (`en_curso` / `terminada`), orden de preguntas y alternativas, inicio, fin, puntaje |
-| **Answer** | id, session_id, question_id, opciones elegidas, es_correcta, **"no estaba seguro"**, tiempo (s) |
+| **Answer** | id, session_id, question_id, opciones elegidas (en Sí/No, también las respondidas "No"), es_correcta, **"no estaba seguro"**, tiempo (s) |
 | **QuestionStats** | question_id, intentos, aciertos, caja Leitner, próxima revisión |
 
 Las estadísticas por tópico se **calculan** a partir de `Answer` (no se guardan duplicadas).
@@ -97,7 +97,7 @@ Las estadísticas por tópico se **calculan** a partir de `Answer` (no se guarda
    ```
    (variantes: `a.`, `(a)`, `Answer:`, `Correct:`, respuesta marcada con `*`, negrita en Word, etc.)
 3. **Pantalla de previsualización**: lista de preguntas detectadas, con las que fallaron el parseo marcadas; se pueden corregir, asignar tópico y aprobar antes de guardar.
-4. Detección de duplicados (hash del enunciado normalizado).
+4. Detección de duplicados (hash del enunciado normalizado; en las Sí/No también cuentan las afirmaciones).
 5. Plantillas oficiales descargables (`plantilla.md`, `plantilla.csv`, `plantilla.json`) para cuando quieras escribir tus propias preguntas.
 
 ### 4.2 Documentación → preguntas generadas (fase 5)
@@ -125,7 +125,7 @@ En todos los modos:
 - **"No estaba seguro"**: un acierto marcado así cuenta como acierto en el puntaje, pero no sube la pregunta de caja en la repetición espaciada (adivinar no es dominar).
 - **Editar/corregir** una pregunta desde el mismo quiz si se detecta un error.
 
-Tipos de pregunta del estilo Microsoft que se agregan en la fase 4: **serie Sí/No** (tres afirmaciones, cada una Sí o No) y **casos de estudio** (un escenario compartido con varias preguntas).
+Tipos de pregunta del estilo Microsoft: **Sí/No por afirmación** ✅ (normalmente tres afirmaciones, un punto cada una) y **casos de estudio** (un escenario compartido con varias preguntas, pendiente en la fase 4).
 
 ---
 
@@ -151,7 +151,7 @@ Tipos de pregunta del estilo Microsoft que se agregan en la fase 4: **serie Sí/
 
 ## 7. Fases de desarrollo
 
-**Estado (15-dic-2026):** fases 0 y 1 completas ✅. Adelantados por el examen AZ-900 del 17-dic: repaso adaptativo (falladas → vencidas → nuevas, tópicos débiles primero, Leitner) ✅, simulacro con pesos por dominio, temporizador, marcas y puntaje estimado ✅, y vista de preparación por dominio con índice ponderado e historial de simulacros ✅. Pendiente: fase 2 (Word/PDF), resto de fase 3 (evolución por tópico en el tiempo), series Sí/No y casos de estudio (fase 4), fases 5 y 6.
+**Estado (23-dic-2026):** fases 0 y 1 completas ✅. Adelantados por el examen AZ-900 del 17-dic: repaso adaptativo (falladas → vencidas → nuevas, tópicos débiles primero, Leitner) ✅, simulacro con pesos por dominio, temporizador, marcas y puntaje estimado ✅, y vista de preparación por dominio con índice ponderado e historial de simulacros ✅. AZ-900 aprobado el 17-dic con 810. Después: registro del resultado real, nuevo diseño visual con modo oscuro y preguntas Sí/No por afirmación ✅. Siguiente examen: SC-900. Pendiente: fase 2 (Word/PDF), resto de fase 3 (evolución por tópico en el tiempo), casos de estudio (fase 4), fase 5 y resto de la 6.
 
 | Fase | Entregable | Resultado al terminar |
 |---|---|---|
@@ -159,7 +159,7 @@ Tipos de pregunta del estilo Microsoft que se agregan en la fase 4: **serie Sí/
 | **1. Núcleo (MVP)** | Modelo de datos + migraciones (Alembic) + CRUD de exámenes/tópicos + importación desde plantilla JSON/CSV/MD con previsualización + modo práctica (pausar/retomar, marcar, "no estaba seguro") + guardado de respuestas y estadísticas por pregunta + AZ-900 precargado | Ya se puede estudiar con preguntas propias |
 | **2. Importadores** | Extracción DOCX/PDF/TXT + parser heurístico + imágenes de las preguntas + pantalla de corrección + duplicados | Cargar bancos de preguntas en cualquier formato |
 | **3. Puntajes y dashboard** | Historial de sesiones, dominio por tópico, índice de preparación, gráficos, cuenta regresiva a la fecha objetivo | Ver dónde estás mejor y peor preparado |
-| **4. Repaso adaptativo** | Simulacro con pesos y temporizador, repaso adaptativo, Leitner, modo "solo falladas", series Sí/No y casos de estudio | El sistema decide qué repasar |
+| **4. Repaso adaptativo** | Simulacro con pesos y temporizador, repaso adaptativo, Leitner, modo "solo falladas", preguntas Sí/No y casos de estudio | El sistema decide qué repasar |
 | **5. Generación con IA** | Chunking de documentación, generación con LLM, validación JSON, flujo de aprobación | Subir documentación y obtener preguntas |
 | **6. Pulido** | Export/import de respaldo (JSON), búsqueda de preguntas, atajos de teclado, modo oscuro, más tests | App estable para uso diario |
 

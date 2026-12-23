@@ -15,7 +15,7 @@ export default function StudyTab({ exam, topics }: { exam: Exam; topics: Topic[]
   const [error, setError] = useState("");
   const [pending, setPending] = useState<QuizSession[]>([]);
   const [summary, setSummary] = useState<ReviewSummary | null>(null);
-  const [examCount, setExamCount] = useState(exam.question_count || 40);
+  const [examCount, setExamCount] = useState(exam.question_count || 37);
   const [examMinutes, setExamMinutes] = useState(exam.duration_minutes || 45);
   const navigate = useNavigate();
 

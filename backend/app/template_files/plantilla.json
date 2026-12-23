@@ -27,6 +27,16 @@
       "stem": "En el modelo de responsabilidad compartida, el cliente siempre es responsable de sus datos.",
       "answer": "V",
       "explanation": "Los datos siempre son responsabilidad del cliente."
+    },
+    {
+      "topic": "Describe cloud computing",
+      "type": "yes_no",
+      "stem": "Para cada afirmación, selecciona Sí si es verdadera o No si es falsa.",
+      "options": [
+        {"text": "En la nube pública pagas según lo que consumes.", "correct": true, "explanation": "El modelo de consumo cobra solo por los recursos que usas."},
+        {"text": "La nube privada siempre está alojada en tu propio centro de datos.", "correct": false, "explanation": "También puede alojarla un tercero."},
+        {"text": "Una nube híbrida combina nube pública y privada.", "correct": true}
+      ]
     }
   ]
 }

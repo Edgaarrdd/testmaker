@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-QType = Literal["single", "multiple", "true_false"]
+QType = Literal["single", "multiple", "true_false", "yes_no"]
 
 
 class ORM(BaseModel):
@@ -74,8 +74,9 @@ class TopicOut(ORM, TopicIn):
 
 class OptionIn(BaseModel):
     text: str = Field(min_length=1)
-    is_correct: bool = False
+    is_correct: bool = False  # en Sí/No: la respuesta a la afirmación es "Sí"
     fixed_position: bool = False
+    explanation: str | None = None
 
 
 class OptionOut(ORM, OptionIn):
@@ -211,13 +212,16 @@ class AnswerFeedback(BaseModel):
     is_correct: bool
     unsure: bool
     selected_option_ids: list[int]
+    no_option_ids: list[int] = []  # solo Sí/No: afirmaciones respondidas "No"
     correct_option_ids: list[int]
     explanation: str | None
+    option_notes: dict[int, str] = {}  # motivo por opción, si lo tiene
 
 
 class QuizSolution(BaseModel):
     correct_option_ids: list[int]
     explanation: str | None
+    option_notes: dict[int, str] = {}
 
 
 class QuizItemView(BaseModel):
@@ -255,6 +259,7 @@ class QuizDetail(QuizSessionOut):
 class AnswerIn(BaseModel):
     question_id: int
     selected_option_ids: list[int]
+    no_option_ids: list[int] = []
     unsure: bool = False
     time_ms: int | None = None
 

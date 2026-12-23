@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import OptionList from "./OptionList";
 import { Icon } from "./TopBar";
 import { api, QTYPE_LABEL, topicTree, type Exam, type Question, type Topic } from "../api";
 
@@ -83,11 +84,7 @@ export default function QuestionsTab({ exam, topics, onChange }: {
                     {open === q.id && (
                       <div className="stack small" style={{ marginTop: ".6rem" }}>
                         <ul style={{ margin: 0, paddingLeft: "1.2rem" }}>
-                          {q.options.map((o) => (
-                            <li key={o.id} style={{ color: o.is_correct ? "var(--ok)" : undefined, fontWeight: o.is_correct ? 600 : 400 }}>
-                              {o.text} {o.is_correct && <Icon name="check" />}
-                            </li>
-                          ))}
+                          <OptionList qtype={q.qtype} options={q.options} />
                         </ul>
                         {q.explanation && <div className="pre muted">{q.explanation}</div>}
                         {q.notes && <div className="pre">Nota: {q.notes}</div>}

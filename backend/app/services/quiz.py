@@ -100,17 +100,23 @@ def session_summary_out(db: Session, s: QuizSession) -> schemas.QuizSessionOut:
     return schemas.QuizSessionOut(**_session_out(db, s))
 
 
+def _option_notes(q: Question) -> dict[int, str]:
+    return {o.id: o.explanation for o in q.options if o.explanation}
+
+
 def _feedback(q: Question, a: Answer, reveal: bool = True) -> schemas.AnswerFeedback:
     if not reveal:  # simulacro en curso: solo lo que elegiste
         return schemas.AnswerFeedback(
             revealed=False, is_correct=False, unsure=a.unsure,
             selected_option_ids=list(a.selected_option_ids),
+            no_option_ids=list(a.no_option_ids or []),
             correct_option_ids=[], explanation=None)
     return schemas.AnswerFeedback(
         is_correct=a.is_correct, unsure=a.unsure,
         selected_option_ids=list(a.selected_option_ids),
+        no_option_ids=list(a.no_option_ids or []),
         correct_option_ids=[o.id for o in q.options if o.is_correct],
-        explanation=q.explanation,
+        explanation=q.explanation, option_notes=_option_notes(q),
     )
 
 
@@ -140,7 +146,8 @@ def get_detail(db: Session, s: QuizSession) -> schemas.QuizDetail:
         a = answers.get(q.id)
         solution = (schemas.QuizSolution(
             correct_option_ids=[o.id for o in q.options if o.is_correct],
-            explanation=q.explanation) if s.status == "finished" else None)
+            explanation=q.explanation,
+            option_notes=_option_notes(q)) if s.status == "finished" else None)
         items.append(schemas.QuizItemView(index=idx, question=view,
                                           answer=_feedback(q, a, reveal) if a else None,
                                           solution=solution))
@@ -165,12 +172,23 @@ def answer(db: Session, s: QuizSession, data: schemas.AnswerIn) -> schemas.Answe
 
     valid_ids = {o.id for o in q.options}
     selected = set(data.selected_option_ids)
-    if not selected:
-        raise HTTPException(400, "Selecciona al menos una alternativa.")
-    if not selected <= valid_ids:
+    said_no = set(data.no_option_ids)
+    if not selected | said_no <= valid_ids:
         raise HTTPException(400, "Alternativa inválida.")
-    correct_ids = {o.id for o in q.options if o.is_correct}
-    is_correct = selected == correct_ids
+    if q.qtype == "yes_no":
+        if selected & said_no:
+            raise HTTPException(400, "Una afirmación no puede ser Sí y No a la vez.")
+        if not selected | said_no:
+            raise HTTPException(400, "Responde al menos una afirmación.")
+        if s.mode != "exam" and selected | said_no != valid_ids:
+            raise HTTPException(400, "Responde Sí o No en todas las afirmaciones.")
+    else:
+        if said_no:
+            raise HTTPException(400, "Solo las preguntas Sí/No admiten respuestas No.")
+        if not selected:
+            raise HTTPException(400, "Selecciona al menos una alternativa.")
+    is_correct = scoring.is_correct(q, selected, said_no)
+    no_ids = sorted(said_no) if q.qtype == "yes_no" else None
 
     if s.mode == "exam":
         # En el simulacro la respuesta se puede cambiar hasta entregar; no se corrige
@@ -179,6 +197,7 @@ def answer(db: Session, s: QuizSession, data: schemas.AnswerIn) -> schemas.Answe
             existing = Answer(session_id=s.id, question_id=q.id)
             s.answers.append(existing)
         existing.selected_option_ids = sorted(selected)
+        existing.no_option_ids = no_ids
         existing.is_correct = is_correct
         existing.unsure = data.unsure
         existing.time_ms = (existing.time_ms or 0) + (data.time_ms or 0)
@@ -186,7 +205,7 @@ def answer(db: Session, s: QuizSession, data: schemas.AnswerIn) -> schemas.Answe
         return _feedback(q, existing, reveal=False)
 
     a = Answer(session_id=s.id, question_id=q.id, selected_option_ids=sorted(selected),
-               is_correct=is_correct, unsure=data.unsure, time_ms=data.time_ms)
+               no_option_ids=no_ids, is_correct=is_correct, unsure=data.unsure, time_ms=data.time_ms)
     s.answers.append(a)
     if is_correct:
         s.correct_count += 1
@@ -232,9 +251,7 @@ def _exam_grades(db: Session, s: QuizSession) -> list[tuple[int, float, int]]:
         q = qs.get(qid)
         if q is None:  # pregunta borrada después
             continue
-        a = answers.get(qid)
-        earned = scoring.earned_points(q.options, a.selected_option_ids) if a else 0.0
-        out.append((qid, earned, scoring.possible_points(q.options)))
+        out.append((qid, scoring.answer_points(q, answers.get(qid)), scoring.question_points(q)))
     return out
 
 

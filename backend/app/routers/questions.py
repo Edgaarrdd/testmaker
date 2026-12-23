@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from .. import schemas
 from ..db import get_db
-from ..importers.common import FIXED_PATTERNS, stem_hash
+from ..importers.common import FIXED_PATTERNS, question_hash
 from ..models import Option, Question, Topic
 from ..services.topics import exam_topics, with_descendants
 from .exams import get_exam_or_404
@@ -27,7 +27,7 @@ def question_out(q: Question) -> schemas.QuestionOut:
 
 def validate_question(db: Session, exam_id: int, data: schemas.QuestionIn) -> None:
     n_correct = sum(o.is_correct for o in data.options)
-    if n_correct == 0:
+    if data.qtype != "yes_no" and n_correct == 0:
         raise HTTPException(400, "Marca al menos una alternativa correcta.")
     if data.qtype in ("single", "true_false") and n_correct != 1:
         raise HTTPException(400, "Este tipo de pregunta admite solo una alternativa correcta.")
@@ -43,9 +43,10 @@ def apply_question(q: Question, data: schemas.QuestionIn) -> None:
     q.topic_id = data.topic_id
     q.qtype = data.qtype
     q.stem = data.stem.strip()
-    q.stem_hash = stem_hash(q.stem)
+    q.stem_hash = question_hash(q.qtype, q.stem, [o.text for o in data.options])
     q.explanation = (data.explanation or "").strip() or None
-    q.select_count = max(1, sum(o.is_correct for o in data.options))
+    q.select_count = (len(data.options) if data.qtype == "yes_no"
+                      else max(1, sum(o.is_correct for o in data.options)))
     q.language, q.difficulty, q.reference = data.language, data.difficulty, data.reference
     q.status, q.flagged, q.notes = data.status, data.flagged, data.notes
     # Se reutilizan las filas existentes para conservar sus id (sesiones en curso).
@@ -55,6 +56,7 @@ def apply_question(q: Question, data: schemas.QuestionIn) -> None:
         opt = existing[i] if i < len(existing) else Option()
         opt.text, opt.is_correct, opt.position, opt.fixed_position = (
             o.text.strip(), o.is_correct, i, fixed)
+        opt.explanation = (o.explanation or "").strip() or None
         if i >= len(existing):
             q.options.append(opt)
     for extra in existing[len(data.options):]:

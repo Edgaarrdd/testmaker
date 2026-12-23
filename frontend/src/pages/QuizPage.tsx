@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { api, MODE_LABEL, type QuizDetail } from "../api";
 import ExamRunner from "../components/ExamRunner";
 import TopBar, { Icon, Page } from "../components/TopBar";
+import YesNoTable, { fromYesNo, toYesNo, yesNoKey, type YesNo } from "../components/YesNoTable";
 
 const KEYS = "ABCDEFGHIJ";
 
@@ -16,6 +17,7 @@ export default function QuizPage() {
   const [quiz, setQuiz] = useState<QuizDetail | null>(null);
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [yn, setYn] = useState<YesNo>({}); // respuestas de una pregunta Sí/No
   const [unsure, setUnsure] = useState(false);
   const [error, setError] = useState("");
   const [noteOpen, setNoteOpen] = useState(false);
@@ -41,6 +43,7 @@ export default function QuizPage() {
   const goTo = useCallback((j: number) => {
     setIdx(j);
     setSelected(new Set());
+    setYn({});
     setUnsure(false);
     setNoteOpen(false);
     startedAt.current = Date.now();
@@ -61,11 +64,15 @@ export default function QuizPage() {
     }
   }, [question, answer, selected]);
 
+  const ready = question?.qtype === "yes_no"
+    ? question.options.every((o) => yn[o.id] !== undefined) : selected.size > 0;
+
   const submit = useCallback(async () => {
-    if (!quiz || !question || answer || selected.size === 0) return;
+    if (!quiz || !question || answer || !ready) return;
     try {
       const fb = await api.answer(quiz.id, {
-        question_id: question.id, selected_option_ids: [...selected], unsure,
+        question_id: question.id, unsure,
+        ...(question.qtype === "yes_no" ? fromYesNo(yn) : { selected_option_ids: [...selected] }),
         time_ms: Date.now() - startedAt.current,
       });
       setQuiz({
@@ -77,7 +84,7 @@ export default function QuizPage() {
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [quiz, question, answer, selected, unsure, idx]);
+  }, [quiz, question, answer, selected, yn, ready, unsure, idx]);
 
   const nextOpen = useCallback(() => {
     if (!quiz) return -1;
@@ -105,13 +112,18 @@ export default function QuizPage() {
       if (noteOpen || isTyping(e.target)) return;
       if (!question) return;
       if (e.key === "Enter") { e.preventDefault(); if (answer) goNext(); else submit(); return; }
+      if (question.qtype === "yes_no") {
+        const v = answer ? null : yesNoKey(e.key, question.options, yn);
+        if (v) setYn(v);
+        return;
+      }
       const k = e.key.toUpperCase();
       const pos = /^[1-9]$/.test(k) ? Number(k) - 1 : KEYS.indexOf(k);
       if (pos >= 0 && pos < question.options.length) choose(question.options[pos].id);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [question, answer, choose, submit, goNext, noteOpen, quiz?.mode]);
+  }, [question, answer, choose, yn, submit, goNext, noteOpen, quiz?.mode]);
 
   const toggleFlag = async () => {
     if (!quiz || !question) return;
@@ -172,7 +184,10 @@ export default function QuizPage() {
               {question.qtype === "multiple" && <div><span className="badge">Elige {question.select_count}</span></div>}
             </div>
 
-            <div role={question.qtype === "multiple" ? "group" : "radiogroup"} aria-label="Opciones de respuesta" className="options">
+            {question.qtype === "yes_no" ? (
+              <YesNoTable options={question.options} value={answer ? toYesNo(answer) : yn} onChange={setYn}
+                correctIds={answer?.correct_option_ids} notes={answer?.option_notes} />
+            ) : <div role={question.qtype === "multiple" ? "group" : "radiogroup"} aria-label="Opciones de respuesta" className="options">
               {question.options.map((o, i) => {
                 let cls = "opt";
                 if (answer) {
@@ -187,7 +202,7 @@ export default function QuizPage() {
                   </button>
                 );
               })}
-            </div>
+            </div>}
 
             {noteOpen && (
               <div className="stack enter" style={{ gap: "var(--g-sm)" }}>
@@ -219,14 +234,16 @@ export default function QuizPage() {
               {answer ? (
                 <button className="primary wide" onClick={goNext}>{allDone ? "Ver resultados" : "Siguiente pregunta"} <span className="kbd">Enter</span></button>
               ) : (
-                <button className="primary wide" disabled={selected.size === 0} onClick={submit}>Responder <span className="kbd">Enter</span></button>
+                <button className="primary wide" disabled={!ready} onClick={submit}>Responder <span className="kbd">Enter</span></button>
               )}
             </footer>
           </section>
         )}
 
         <div className="row spread small muted">
-          <span>Atajos: A–{KEYS[Math.max(0, (question?.options.length ?? 1) - 1)]} o 1–9 para elegir, Enter para responder/seguir.</span>
+          <span>{question?.qtype === "yes_no"
+            ? "Atajos: S o N responden la siguiente afirmación, 1–9 cambian una, Enter para responder/seguir."
+            : `Atajos: A–${KEYS[Math.max(0, (question?.options.length ?? 1) - 1)]} o 1–9 para elegir, Enter para responder/seguir.`}</span>
           {!allDone && quiz.answered > 0 && (
             <button className="link" onClick={() => { if (confirm("¿Terminar ahora? Solo cuentan las preguntas respondidas.")) finish(); }}>
               Terminar ahora

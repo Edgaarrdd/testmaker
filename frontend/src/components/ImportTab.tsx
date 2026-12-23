@@ -1,4 +1,5 @@
 import { useState } from "react";
+import OptionList from "./OptionList";
 import { Icon } from "./TopBar";
 import { api, QTYPE_LABEL, topicTree, type Exam, type ImportPreview, type Topic } from "../api";
 
@@ -136,11 +137,7 @@ export default function ImportTab({ exam, topics, onDone }: { exam: Exam; topics
                   </select>
                 </div>
                 <ul className="small" style={{ margin: ".5rem 0 0", paddingLeft: "2.6rem" }}>
-                  {q.options.map((o, i) => (
-                    <li key={i} style={{ color: o.is_correct ? "var(--ok)" : undefined, fontWeight: o.is_correct ? 600 : 400 }}>
-                      {o.text} {o.is_correct && <Icon name="check" />}
-                    </li>
-                  ))}
+                  <OptionList qtype={q.qtype} options={q.options} />
                 </ul>
                 {[...q.errors.map((m) => ["bad", m]), ...q.warnings.map((m) => ["warn", m])].map(([kind, m]) => (
                   <div key={m} className={`small`} style={{ color: kind === "bad" ? "var(--bad)" : "var(--warn)", marginTop: ".3rem", paddingLeft: "1.8rem" }}>
